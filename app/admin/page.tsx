@@ -1,73 +1,47 @@
 import Link from "next/link";
+import { supabase } from "../../lib/supabase";
+import { ProviderAdminActions } from "../../components/ProviderAdminActions";
 
-const stats = [
-  {
-    label: "Čakajoči izvajalci",
-    value: "4",
-  },
-  {
-    label: "Objavljena opravila",
-    value: "12",
-  },
-  {
-    label: "Oddane ponudbe",
-    value: "28",
-  },
-  {
-    label: "Spori",
-    value: "1",
-  },
-];
+type ProviderProfile = {
+  id: string;
+  company_name: string;
+  business_type: string;
+  tax_number: string;
+  registration_number: string;
+  categories: string;
+  service_area: string;
+  description: string;
+  status: string;
+  created_at: string;
+};
 
-const pendingProviders = [
-  {
-    id: 1,
-    name: "VrtKO s.p.",
-    type: "s.p.",
-    category: "Košnja / vrtna opravila",
-    location: "Ljubljana + 20 km",
-  },
-  {
-    id: 2,
-    name: "Selitve Marko",
-    type: "popoldanski s.p.",
-    category: "Selitve / fizična pomoč",
-    location: "Ljubljana, Domžale, Kamnik",
-  },
-  {
-    id: 3,
-    name: "Čisto & Svetlo d.o.o.",
-    type: "d.o.o.",
-    category: "Čiščenje",
-    location: "Ljubljana",
-  },
-];
+type Task = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string;
+  budget: string;
+  status: string;
+  created_at: string;
+};
 
-const recentTasks = [
-  {
-    id: 1,
-    title: "Košnja trave",
-    customer: "Stranka #1024",
-    budget: "80–120 €",
-    status: "Objavljeno",
-  },
-  {
-    id: 2,
-    title: "Pomoč pri selitvi",
-    customer: "Stranka #1025",
-    budget: "100–180 €",
-    status: "Prejema ponudbe",
-  },
-  {
-    id: 3,
-    title: "Montaža omare",
-    customer: "Stranka #1026",
-    budget: "60–90 €",
-    status: "Objavljeno",
-  },
-];
+export default async function AdminPage() {
+  const { data: pendingProviders, error: providersError } = await supabase
+    .from("provider_profiles")
+    .select("*")
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
 
-export default function AdminPage() {
+  const { data: recentTasks, error: tasksError } = await supabase
+    .from("tasks")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(5);
+
+  const providers = (pendingProviders || []) as ProviderProfile[];
+  const tasks = (recentTasks || []) as Task[];
+
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
       <section className="mx-auto max-w-md">
@@ -88,13 +62,40 @@ export default function AdminPage() {
         </div>
 
         <div className="mt-8 grid grid-cols-2 gap-3">
-          {stats.map((stat) => (
-            <div key={stat.label} className="rounded-3xl bg-white p-4 shadow-sm">
-              <p className="text-2xl font-bold text-slate-950">{stat.value}</p>
-              <p className="mt-1 text-sm text-slate-600">{stat.label}</p>
-            </div>
-          ))}
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <p className="text-2xl font-bold text-slate-950">
+              {providers.length}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">Čakajoči izvajalci</p>
+          </div>
+
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <p className="text-2xl font-bold text-slate-950">{tasks.length}</p>
+            <p className="mt-1 text-sm text-slate-600">Zadnja opravila</p>
+          </div>
+
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <p className="text-2xl font-bold text-slate-950">0</p>
+            <p className="mt-1 text-sm text-slate-600">Oddane ponudbe</p>
+          </div>
+
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <p className="text-2xl font-bold text-slate-950">0</p>
+            <p className="mt-1 text-sm text-slate-600">Spori</p>
+          </div>
         </div>
+
+        {providersError ? (
+          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+            Napaka pri nalaganju izvajalcev.
+          </div>
+        ) : null}
+
+        {tasksError ? (
+          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+            Napaka pri nalaganju opravil.
+          </div>
+        ) : null}
 
         <div className="mt-8">
           <div className="flex items-end justify-between gap-4">
@@ -108,47 +109,58 @@ export default function AdminPage() {
             </div>
 
             <p className="text-sm font-semibold text-slate-500">
-              {pendingProviders.length}
+              {providers.length}
             </p>
           </div>
 
           <div className="mt-4 space-y-4">
-            {pendingProviders.map((provider) => (
-              <article
-                key={provider.id}
-                className="rounded-3xl bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="font-bold text-slate-950">
-                      {provider.name}
-                    </h3>
-                    <p className="mt-1 text-sm font-semibold text-green-600">
-                      {provider.type}
+            {providers.length === 0 ? (
+              <div className="rounded-3xl bg-white p-5 shadow-sm">
+                <p className="font-semibold text-slate-950">
+                  Ni čakajočih izvajalcev.
+                </p>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Ko nekdo pošlje prijavo, se bo prikazal tukaj.
+                </p>
+              </div>
+            ) : (
+              providers.map((provider) => (
+                <article
+                  key={provider.id}
+                  className="rounded-3xl bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold text-slate-950">
+                        {provider.company_name}
+                      </h3>
+                      <p className="mt-1 text-sm font-semibold text-green-600">
+                        {provider.business_type}
+                      </p>
+                    </div>
+
+                    <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
+                      Čaka
+                    </span>
+                  </div>
+
+                  <div className="mt-4 space-y-2 text-sm text-slate-600">
+                    <p>🏷️ {provider.categories}</p>
+                    <p>📍 {provider.service_area}</p>
+                    <p>🧾 Davčna: {provider.tax_number}</p>
+                    <p>🏢 Matična: {provider.registration_number}</p>
+                  </div>
+
+                  <div className="mt-4 rounded-2xl bg-slate-50 p-4">
+                    <p className="text-sm leading-6 text-slate-700">
+                      {provider.description}
                     </p>
                   </div>
 
-                  <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
-                    Čaka
-                  </span>
-                </div>
-
-                <div className="mt-4 space-y-2 text-sm text-slate-600">
-                  <p>🏷️ {provider.category}</p>
-                  <p>📍 {provider.location}</p>
-                </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <button className="rounded-2xl bg-green-600 px-4 py-3 text-sm font-semibold text-white">
-                    Odobri
-                  </button>
-
-                  <button className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900">
-                    Zavrni
-                  </button>
-                </div>
-              </article>
-            ))}
+                 <ProviderAdminActions providerId={provider.id} />
+                </article>
+              ))
+            )}
           </div>
         </div>
 
@@ -161,33 +173,44 @@ export default function AdminPage() {
           </div>
 
           <div className="mt-4 space-y-4">
-            {recentTasks.map((task) => (
-              <article
-                key={task.id}
-                className="rounded-3xl bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="font-bold text-slate-950">{task.title}</h3>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {task.customer}
-                    </p>
+            {tasks.length === 0 ? (
+              <div className="rounded-3xl bg-white p-5 shadow-sm">
+                <p className="font-semibold text-slate-950">
+                  Ni objavljenih opravil.
+                </p>
+              </div>
+            ) : (
+              tasks.map((task) => (
+                <article
+                  key={task.id}
+                  className="rounded-3xl bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold text-slate-950">{task.title}</h3>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {task.location}
+                      </p>
+                    </div>
+
+                    <p className="font-bold text-slate-950">{task.budget}</p>
                   </div>
 
-                  <p className="font-bold text-slate-950">{task.budget}</p>
-                </div>
+                  <div className="mt-4 flex items-center justify-between">
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                      {task.status}
+                    </span>
 
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                    {task.status}
-                  </span>
-
-                  <button className="text-sm font-semibold text-blue-600">
-                    Preglej
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <Link
+                      href={`/tasks/${task.id}`}
+                      className="text-sm font-semibold text-blue-600"
+                    >
+                      Preglej
+                    </Link>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
         </div>
       </section>

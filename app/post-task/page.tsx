@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { supabase } from "../../lib/supabase";
 
 export default function PostTaskPage() {
   const router = useRouter();
@@ -12,20 +13,37 @@ export default function PostTaskPage() {
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
   const [budget, setBudget] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
 
-    const params = new URLSearchParams({
-      title,
-      description,
-      category,
-      location,
-      budget,
-    });
+  setIsSubmitting(true);
+  setErrorMessage("");
 
-    router.push(`/task-preview?${params.toString()}`);
-  }
+  const { data, error } = await supabase
+  .from("tasks")
+  .insert({
+    title,
+    description,
+    category,
+    location,
+    budget,
+    status: "published",
+  })
+  .select("id")
+  .single();
+
+if (error || !data) {
+  setErrorMessage("Pri objavi opravila je prišlo do napake.");
+  setIsSubmitting(false);
+  console.error(error);
+  return;
+}
+
+router.push(`/tasks/${data.id}`);
+}
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
@@ -156,12 +174,19 @@ export default function PostTaskPage() {
             />
           </div>
 
+{errorMessage ? (
+  <div className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+    {errorMessage}
+  </div>
+) : null}
+
           <button
-            type="submit"
-            className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-base font-semibold text-white shadow-sm"
-          >
-            Objavi opravilo
-          </button>
+  type="submit"
+  disabled={isSubmitting}
+  className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-base font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:bg-slate-300"
+>
+  {isSubmitting ? "Objavljam..." : "Objavi opravilo"}
+</button>
         </form>
       </section>
     </main>

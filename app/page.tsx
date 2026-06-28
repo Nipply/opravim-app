@@ -36,6 +36,12 @@ export default function HomePage() {
 >
   Admin demo
 </Link>
+<Link
+  href="/providers"
+  className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+>
+  Poglej izvajalce
+</Link>
           </div>
         </div>
       </section>

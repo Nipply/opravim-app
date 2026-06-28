@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { supabase } from "../../lib/supabase";
 
 const categories = [
   {
@@ -41,6 +42,8 @@ export default function ProviderPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [serviceArea, setServiceArea] = useState("");
   const [description, setDescription] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   function toggleCategory(category: string) {
     if (selectedCategories.includes(category)) {
@@ -53,20 +56,46 @@ export default function ProviderPage() {
     setSelectedCategories([...selectedCategories, category]);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
 
-    const params = new URLSearchParams({
-      companyName,
-      businessType,
-      taxNumber,
-      registrationNumber,
-      categories: selectedCategories.join(", "),
-      serviceArea,
-      description,
-    });
+  if (selectedCategories.length === 0) {
+    setErrorMessage("Izberi vsaj eno kategorijo dela.");
+    return;
+  }
 
-    router.push(`/provider-success?${params.toString()}`);
+  setIsSubmitting(true);
+  setErrorMessage("");
+
+  const { error } = await supabase.from("provider_profiles").insert({
+    company_name: companyName,
+    business_type: businessType,
+    tax_number: taxNumber,
+    registration_number: registrationNumber,
+    categories: selectedCategories.join(", "),
+    service_area: serviceArea,
+    description,
+    status: "pending",
+  });
+
+  if (error) {
+    setErrorMessage("Pri pošiljanju prijave je prišlo do napake.");
+    setIsSubmitting(false);
+    console.error(error);
+    return;
+  }
+
+  const params = new URLSearchParams({
+    companyName,
+    businessType,
+    taxNumber,
+    registrationNumber,
+    categories: selectedCategories.join(", "),
+    serviceArea,
+    description,
+  });
+
+  router.push(`/provider-success?${params.toString()}`);
   }
 
   return (
@@ -253,13 +282,18 @@ export default function ProviderPage() {
             />
           </div>
 
+            {errorMessage ? (
+  <div className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+    {errorMessage}
+  </div>
+) : null}
           <button
-            type="submit"
-            disabled={selectedCategories.length === 0}
-            className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            Pošlji prijavo
-          </button>
+  type="submit"
+  disabled={selectedCategories.length === 0 || isSubmitting}
+  className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:bg-slate-300"
+>
+  {isSubmitting ? "Pošiljam..." : "Pošlji prijavo"}
+</button>
         </form>
       </section>
     </main>

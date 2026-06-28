@@ -7,6 +7,34 @@ type TaskPageProps = {
   }>;
 };
 
+type Offer = {
+  id: string;
+  task_id: string;
+  provider_id: string;
+  price: string;
+  message: string;
+  status: string;
+  created_at: string;
+  provider_profiles:
+    | {
+        company_name: string;
+        business_type: string;
+      }
+    | {
+        company_name: string;
+        business_type: string;
+      }[]
+    | null;
+};
+
+function getOfferProvider(offer: Offer) {
+  if (Array.isArray(offer.provider_profiles)) {
+    return offer.provider_profiles[0] || null;
+  }
+
+  return offer.provider_profiles;
+}
+
 export default async function TaskPage({ params }: TaskPageProps) {
   const { id } = await params;
 
@@ -15,6 +43,28 @@ export default async function TaskPage({ params }: TaskPageProps) {
     .select("*")
     .eq("id", id)
     .single();
+
+  const { data: offersData, error: offersError } = await supabase
+    .from("offers")
+    .select(
+      `
+      id,
+      task_id,
+      provider_id,
+      price,
+      message,
+      status,
+      created_at,
+      provider_profiles (
+        company_name,
+        business_type
+      )
+    `
+    )
+    .eq("task_id", id)
+    .order("created_at", { ascending: false });
+
+  const offers = (offersData || []) as unknown as Offer[];
 
   if (error || !task) {
     return (
@@ -83,21 +133,90 @@ export default async function TaskPage({ params }: TaskPageProps) {
             </p>
           </div>
 
-          <div className="mt-6 space-y-3">
-  <Link
-    href={`/tasks/${task.id}/make-offer`}
-    className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-  >
-    Oddaj ponudbo
-  </Link>
+          <div className="mt-6">
+            <Link
+              href={`/tasks/${task.id}/make-offer`}
+              className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+            >
+              Oddaj ponudbo
+            </Link>
+          </div>
+        </div>
 
-  <Link
-    href="/offers"
-    className="block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-  >
-    Poglej ponudbe
-  </Link>
-</div>
+        <div className="mt-8">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-blue-600">Ponudbe</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-950">
+                Prejete ponudbe
+              </h2>
+            </div>
+
+            <p className="text-sm font-semibold text-slate-500">
+              {offers.length}
+            </p>
+          </div>
+
+          {offersError ? (
+            <div className="mt-4 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+              Napaka pri nalaganju ponudb.
+            </div>
+          ) : null}
+
+          <div className="mt-4 space-y-4">
+            {offers.length === 0 ? (
+              <div className="rounded-3xl bg-white p-5 shadow-sm">
+                <p className="font-semibold text-slate-950">
+                  Za to opravilo še ni ponudb.
+                </p>
+
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Ko izvajalec odda ponudbo, se bo prikazala tukaj.
+                </p>
+              </div>
+            ) : (
+              offers.map((offer) => {
+                const provider = getOfferProvider(offer);
+
+                return (
+                  <article
+                    key={offer.id}
+                    className="rounded-3xl bg-white p-5 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h3 className="font-bold text-slate-950">
+                          {provider?.company_name || "Izvajalec"}
+                        </h3>
+
+                        <p className="mt-1 text-sm font-semibold text-green-600">
+                          {provider?.business_type || "Preverjen izvajalec"}
+                        </p>
+                      </div>
+
+                      <p className="text-lg font-bold text-slate-950">
+                        {offer.price}
+                      </p>
+                    </div>
+
+                    <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                      {offer.message}
+                    </p>
+
+                    <div className="mt-4 flex items-center justify-between">
+                      <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
+                        {offer.status}
+                      </span>
+
+                      <button className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">
+                        Izberi ponudbo
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
         </div>
       </section>
     </main>

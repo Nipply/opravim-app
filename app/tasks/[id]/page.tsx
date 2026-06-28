@@ -83,12 +83,21 @@ export default async function TaskPage({ params }: TaskPageProps) {
             </p>
           </div>
 
-          <Link
-            href="/offers"
-            className="mt-6 block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-          >
-            Poglej ponudbe
-          </Link>
+          <div className="mt-6 space-y-3">
+  <Link
+    href={`/tasks/${task.id}/make-offer`}
+    className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+  >
+    Oddaj ponudbo
+  </Link>
+
+  <Link
+    href="/offers"
+    className="block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+  >
+    Poglej ponudbe
+  </Link>
+</div>
         </div>
       </section>
     </main>

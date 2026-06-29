@@ -204,18 +204,27 @@ export default async function TaskPage({ params }: TaskPageProps) {
                       {offer.message}
                     </p>
 
-                    <div className="mt-4 flex items-center justify-between">
-                      <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
-                        {offer.status}
-                      </span>
+                    <div className="mt-4 flex items-center justify-between gap-3">
+  <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
+    {offer.status}
+  </span>
 
-                      <AcceptOfferButton
-  offerId={offer.id}
-  taskId={task.id}
-  status={offer.status}
-  taskStatus={task.status}
-/>
-                    </div>
+  {offer.status === "accepted" ? (
+    <Link
+      href={`/tasks/${task.id}/payment`}
+      className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+    >
+      Nadaljuj na plačilo
+    </Link>
+  ) : (
+    <AcceptOfferButton
+      offerId={offer.id}
+      taskId={task.id}
+      status={offer.status}
+      taskStatus={task.status}
+    />
+  )}
+</div>
                   </article>
                 );
               })

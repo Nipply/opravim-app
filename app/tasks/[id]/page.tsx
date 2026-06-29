@@ -152,6 +152,19 @@ export default async function TaskPage({ params }: TaskPageProps) {
 
           <TaskStatusActionButton taskId={task.id} currentStatus={task.status} />
 
+         {task.status === "confirmed" ? (
+  <Link
+    href={`/tasks/${task.id}/review`}
+    className="mt-4 block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+  >
+    Oddaj oceno
+  </Link>
+) : task.status === "reviewed" ? (
+  <div className="mt-4 rounded-2xl bg-green-100 p-4 text-sm font-semibold text-green-700">
+    Ocena je bila oddana.
+  </div>
+) : null}
+
         </div>
 
         <div className="mt-8">

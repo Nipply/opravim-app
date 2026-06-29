@@ -30,6 +30,11 @@ if (currentStatus === "in_progress") {
   buttonText = "Označi kot opravljeno";
 }
 
+if (currentStatus === "completed") {
+  nextStatus = "confirmed";
+  buttonText = "Potrdi opravljeno delo";
+}
+
   async function updateStatus() {
     if (!nextStatus) {
       return;

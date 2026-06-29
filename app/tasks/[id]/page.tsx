@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
+import { AcceptOfferButton } from "../../../components/AcceptOfferButton";
 
 type TaskPageProps = {
   params: Promise<{
@@ -208,9 +209,12 @@ export default async function TaskPage({ params }: TaskPageProps) {
                         {offer.status}
                       </span>
 
-                      <button className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">
-                        Izberi ponudbo
-                      </button>
+                      <AcceptOfferButton
+  offerId={offer.id}
+  taskId={task.id}
+  status={offer.status}
+  taskStatus={task.status}
+/>
                     </div>
                   </article>
                 );

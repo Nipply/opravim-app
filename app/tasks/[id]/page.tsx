@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
 import { AcceptOfferButton } from "../../../components/AcceptOfferButton";
+import { TaskStatusActionButton } from "../../../components/TaskStatusActionButton";
 
 type TaskPageProps = {
   params: Promise<{
@@ -134,14 +135,23 @@ export default async function TaskPage({ params }: TaskPageProps) {
             </p>
           </div>
 
-          <div className="mt-6">
-            <Link
-              href={`/tasks/${task.id}/make-offer`}
-              className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-            >
-              Oddaj ponudbo
-            </Link>
-          </div>
+          {task.status === "published" ? (
+  <div className="mt-6">
+    <Link
+      href={`/tasks/${task.id}/make-offer`}
+      className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+    >
+      Oddaj ponudbo
+    </Link>
+  </div>
+) : (
+  <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">
+    Ponudb za to opravilo ni več mogoče oddati, ker opravilo ni več odprto.
+  </div>
+)}
+
+          <TaskStatusActionButton taskId={task.id} currentStatus={task.status} />
+
         </div>
 
         <div className="mt-8">
@@ -209,21 +219,25 @@ export default async function TaskPage({ params }: TaskPageProps) {
     {offer.status}
   </span>
 
-  {offer.status === "accepted" ? (
-    <Link
-      href={`/tasks/${task.id}/payment`}
-      className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
-    >
-      Nadaljuj na plačilo
-    </Link>
-  ) : (
-    <AcceptOfferButton
-      offerId={offer.id}
-      taskId={task.id}
-      status={offer.status}
-      taskStatus={task.status}
-    />
-  )}
+  {offer.status === "accepted" && task.status === "assigned" ? (
+  <Link
+    href={`/tasks/${task.id}/payment`}
+    className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+  >
+    Nadaljuj na plačilo
+  </Link>
+) : offer.status === "accepted" && task.status !== "assigned" ? (
+  <span className="rounded-2xl bg-green-100 px-4 py-3 text-sm font-semibold text-green-700">
+    Plačano
+  </span>
+) : (
+  <AcceptOfferButton
+    offerId={offer.id}
+    taskId={task.id}
+    status={offer.status}
+    taskStatus={task.status}
+  />
+)}
 </div>
                   </article>
                 );

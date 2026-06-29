@@ -31,6 +31,12 @@ export default function HomePage() {
               Postani izvajalec
             </Link>
             <Link
+  href="/tasks"
+  className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+>
+  Poglej odprta opravila
+</Link>
+            <Link
   href="/admin"
   className="block w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-center text-base font-semibold text-slate-700"
 >

@@ -1,12 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 
 type UserRole = "customer" | "provider" | "admin";
 
 export default function Home() {
   const [selectedRole, setSelectedRole] = useState<UserRole>("customer");
+
+  const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
+
+useEffect(() => {
+  async function loadUser() {
+    const { data } = await supabase.auth.getUser();
+    setCurrentUserEmail(data.user?.email || null);
+  }
+
+  loadUser();
+}, []);
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
@@ -23,7 +35,18 @@ export default function Home() {
             plačilo in ocene.
           </p>
         </div>
+          <Link
+  href="/login"
+  className="mt-4 block rounded-2xl bg-slate-900 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+>
+  {currentUserEmail ? "Moj račun / odjava" : "Prijava / registracija"}
+</Link>
 
+{currentUserEmail ? (
+  <div className="mt-3 rounded-2xl bg-green-50 p-4 text-sm font-medium text-green-700">
+    Prijavljen si kot: {currentUserEmail}
+  </div>
+) : null}
         <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
           <label className="text-sm font-semibold text-slate-900">
             Izberi pogled

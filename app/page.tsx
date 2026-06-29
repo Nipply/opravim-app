@@ -61,10 +61,10 @@ export default function Home() {
             </Link>
 
             <Link
-  href="/tasks"
+  href="/customer/tasks"
   className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
 >
-  Poglej odprta opravila
+  Moja opravila
 </Link>
 
             <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
@@ -88,7 +88,12 @@ export default function Home() {
             >
               Poglej odprta opravila
             </Link>
-
+<Link
+  href="/provider/tasks"
+  className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+>
+  Moje ponudbe
+</Link>
             <Link
               href="/provider"
               className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"

@@ -1,55 +1,143 @@
-import Link from "next/link";
+"use client";
 
-export default function HomePage() {
+import Link from "next/link";
+import { useState } from "react";
+
+type UserRole = "customer" | "provider" | "admin";
+
+export default function Home() {
+  const [selectedRole, setSelectedRole] = useState<UserRole>("customer");
+
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-10">
-      <section className="mx-auto flex min-h-[80vh] max-w-md flex-col justify-center">
+    <main className="min-h-screen bg-slate-50 px-6 py-8">
+      <section className="mx-auto max-w-md">
         <div className="rounded-3xl bg-white p-6 shadow-sm">
           <p className="text-sm font-semibold text-blue-600">Opravim</p>
 
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950">
-            Najdi preverjenega izvajalca za lokalna opravila.
+          <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">
+            Lokalna opravila, hitro in varno.
           </h1>
 
           <p className="mt-4 text-base leading-7 text-slate-600">
-            Objavi opravilo, prejmi ponudbe preverjenih izvajalcev in izberi
-            najboljšega za svoje delo.
+            Demo MVP za objavo opravil, ponudbe izvajalcev, admin preverjanje,
+            plačilo in ocene.
           </p>
+        </div>
 
+        <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+          <label className="text-sm font-semibold text-slate-900">
+            Izberi pogled
+          </label>
+
+          <select
+            value={selectedRole}
+            onChange={(event) => setSelectedRole(event.target.value as UserRole)}
+            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+          >
+            <option value="customer">Stranka</option>
+            <option value="provider">Izvajalec</option>
+            <option value="admin">Admin</option>
+          </select>
+
+          <p className="mt-3 text-sm leading-6 text-slate-600">
+            To je samo demo preklop. Kasneje bo to urejeno z loginom in vlogami.
+          </p>
+        </div>
+
+        {selectedRole === "customer" ? (
           <div className="mt-6 space-y-3">
-            <Link
-  href="/post-task"
-  className="block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
->
-  Objavi opravilo
-</Link>
+            <div>
+              <p className="text-sm font-semibold text-blue-600">Stranka</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-950">
+                Kaj želiš narediti?
+              </h2>
+            </div>
 
             <Link
-              href="/provider"
-              className="block w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900"
+              href="/post-task"
+              className="block rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
             >
-              Postani izvajalec
+              Objavi opravilo
             </Link>
+
             <Link
   href="/tasks"
   className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
 >
   Poglej odprta opravila
 </Link>
-            <Link
-  href="/admin"
-  className="block w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-center text-base font-semibold text-slate-700"
->
-  Admin demo
-</Link>
-<Link
-  href="/providers"
-  className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
->
-  Poglej izvajalce
-</Link>
+
+            <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
+              Kasneje: moja opravila, prejete ponudbe, plačila in ocene.
+            </div>
           </div>
-        </div>
+        ) : null}
+
+        {selectedRole === "provider" ? (
+          <div className="mt-6 space-y-3">
+            <div>
+              <p className="text-sm font-semibold text-green-600">Izvajalec</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-950">
+                Kaj želiš narediti?
+              </h2>
+            </div>
+
+            <Link
+              href="/tasks"
+              className="block rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+            >
+              Poglej odprta opravila
+            </Link>
+
+            <Link
+              href="/provider"
+              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+            >
+              Postani izvajalec
+            </Link>
+
+            <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
+              Kasneje: moja oddana dela, moje ponudbe in moj profil.
+            </div>
+          </div>
+        ) : null}
+
+        {selectedRole === "admin" ? (
+          <div className="mt-6 space-y-3">
+            <div>
+              <p className="text-sm font-semibold text-purple-600">Admin</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-950">
+                Nadzor platforme
+              </h2>
+            </div>
+
+            <Link
+              href="/admin"
+              className="block rounded-2xl bg-purple-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+            >
+              Odpri admin dashboard
+            </Link>
+
+            <Link
+              href="/tasks"
+              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+            >
+              Poglej odprta opravila
+            </Link>
+
+            <Link
+              href="/providers"
+              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+            >
+              Poglej odobrene izvajalce
+            </Link>
+
+            <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
+              Kasneje: spori, prijave uporabnikov, plačila in preverjanje
+              dokumentov.
+            </div>
+          </div>
+        ) : null}
       </section>
     </main>
   );

@@ -6,19 +6,52 @@ import { supabase } from "../lib/supabase";
 
 type UserRole = "customer" | "provider" | "admin";
 
+type UserProfile = {
+  id: string;
+  full_name: string | null;
+  role: UserRole;
+};
+
 export default function Home() {
-  const [selectedRole, setSelectedRole] = useState<UserRole>("customer");
-
   const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-useEffect(() => {
-  async function loadUser() {
-    const { data } = await supabase.auth.getUser();
-    setCurrentUserEmail(data.user?.email || null);
-  }
+  useEffect(() => {
+    async function loadUserAndProfile() {
+      setIsLoading(true);
+      setErrorMessage("");
 
-  loadUser();
-}, []);
+      const { data: userData } = await supabase.auth.getUser();
+
+      if (!userData.user) {
+        setCurrentUserEmail(null);
+        setProfile(null);
+        setIsLoading(false);
+        return;
+      }
+
+      setCurrentUserEmail(userData.user.email || null);
+
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, full_name, role")
+        .eq("id", userData.user.id)
+        .single();
+
+      if (profileError || !profileData) {
+        setErrorMessage("Tvoj profil ni bil najden.");
+        setIsLoading(false);
+        return;
+      }
+
+      setProfile(profileData as UserProfile);
+      setIsLoading(false);
+    }
+
+    loadUserAndProfile();
+  }, []);
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
@@ -35,39 +68,68 @@ useEffect(() => {
             plačilo in ocene.
           </p>
         </div>
-          <Link
-  href="/login"
-  className="mt-4 block rounded-2xl bg-slate-900 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
->
-  {currentUserEmail ? "Moj račun / odjava" : "Prijava / registracija"}
-</Link>
 
-{currentUserEmail ? (
-  <div className="mt-3 rounded-2xl bg-green-50 p-4 text-sm font-medium text-green-700">
-    Prijavljen si kot: {currentUserEmail}
-  </div>
-) : null}
-        <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-          <label className="text-sm font-semibold text-slate-900">
-            Izberi pogled
-          </label>
+        <Link
+          href="/login"
+          className="mt-4 block rounded-2xl bg-slate-900 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+        >
+          {currentUserEmail ? "Moj račun / odjava" : "Prijava / registracija"}
+        </Link>
 
-          <select
-            value={selectedRole}
-            onChange={(event) => setSelectedRole(event.target.value as UserRole)}
-            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
-          >
-            <option value="customer">Stranka</option>
-            <option value="provider">Izvajalec</option>
-            <option value="admin">Admin</option>
-          </select>
+        {isLoading ? (
+          <div className="mt-4 rounded-2xl bg-white p-4 text-sm font-medium text-slate-700 shadow-sm">
+            Nalagam uporabnika...
+          </div>
+        ) : null}
 
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            To je samo demo preklop. Kasneje bo to urejeno z loginom in vlogami.
-          </p>
-        </div>
+        {currentUserEmail ? (
+          <div className="mt-4 rounded-2xl bg-green-50 p-4 text-sm font-medium text-green-700">
+            <p>Prijavljen si kot: {currentUserEmail}</p>
 
-        {selectedRole === "customer" ? (
+            {profile ? (
+              <p className="mt-1">
+                Vloga:{" "}
+                {profile.role === "customer"
+                  ? "Stranka"
+                  : profile.role === "provider"
+                    ? "Izvajalec"
+                    : "Admin"}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {errorMessage ? (
+          <div className="mt-4 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+            {errorMessage}
+          </div>
+        ) : null}
+
+        {!currentUserEmail && !isLoading ? (
+          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="text-sm font-semibold text-blue-600">
+              Začni tukaj
+            </p>
+
+            <h2 className="mt-1 text-xl font-bold text-slate-950">
+              Prijavi se ali ustvari račun
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Po prijavi bo aplikacija samodejno pokazala pravi pogled glede na
+              tvojo vlogo: stranka, izvajalec ali admin.
+            </p>
+
+            <Link
+              href="/login"
+              className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+            >
+              Prijava / registracija
+            </Link>
+          </div>
+        ) : null}
+
+        {profile?.role === "customer" ? (
           <div className="mt-6 space-y-3">
             <div>
               <p className="text-sm font-semibold text-blue-600">Stranka</p>
@@ -84,19 +146,20 @@ useEffect(() => {
             </Link>
 
             <Link
-  href="/customer/tasks"
-  className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
->
-  Moja opravila
-</Link>
+              href="/customer/tasks"
+              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+            >
+              Moja opravila
+            </Link>
 
             <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
-              Kasneje: moja opravila, prejete ponudbe, plačila in ocene.
+              Stranka lahko objavi opravilo, pregleda ponudbe, izbere izvajalca,
+              plača in odda oceno.
             </div>
           </div>
         ) : null}
 
-        {selectedRole === "provider" ? (
+        {profile?.role === "provider" ? (
           <div className="mt-6 space-y-3">
             <div>
               <p className="text-sm font-semibold text-green-600">Izvajalec</p>
@@ -111,12 +174,14 @@ useEffect(() => {
             >
               Poglej odprta opravila
             </Link>
-<Link
-  href="/provider/tasks"
-  className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
->
-  Moje ponudbe
-</Link>
+
+            <Link
+              href="/provider/tasks"
+              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
+            >
+              Moje ponudbe
+            </Link>
+
             <Link
               href="/provider"
               className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
@@ -125,12 +190,13 @@ useEffect(() => {
             </Link>
 
             <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
-              Kasneje: moja oddana dela, moje ponudbe in moj profil.
+              Izvajalec lahko vidi odprta opravila, odda ponudbo in spremlja
+              svoje ponudbe.
             </div>
           </div>
         ) : null}
 
-        {selectedRole === "admin" ? (
+        {profile?.role === "admin" ? (
           <div className="mt-6 space-y-3">
             <div>
               <p className="text-sm font-semibold text-purple-600">Admin</p>
@@ -161,8 +227,8 @@ useEffect(() => {
             </Link>
 
             <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
-              Kasneje: spori, prijave uporabnikov, plačila in preverjanje
-              dokumentov.
+              Admin lahko odobri izvajalce, spremlja opravila, ponudbe in
+              stanje platforme.
             </div>
           </div>
         ) : null}

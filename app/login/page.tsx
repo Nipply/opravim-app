@@ -194,6 +194,7 @@ export default function LoginPage() {
                 >
                   <option value="customer">Stranka</option>
                   <option value="provider">Izvajalec</option>
+                  <option value="admin">Admin</option>
                 </select>
               </div>
             </>

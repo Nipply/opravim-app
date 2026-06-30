@@ -1,12 +1,22 @@
+"use client";
+
 import Link from "next/link";
-import { supabase } from "../../../lib/supabase";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AcceptOfferButton } from "../../../components/AcceptOfferButton";
 import { TaskStatusActionButton } from "../../../components/TaskStatusActionButton";
+import { supabase } from "../../../lib/supabase";
 
-type TaskPageProps = {
-  params: Promise<{
-    id: string;
-  }>;
+type Task = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string;
+  budget: string;
+  status: string;
+  created_at: string;
+  customer_id: string | null;
 };
 
 type Offer = {
@@ -37,38 +47,87 @@ function getOfferProvider(offer: Offer) {
   return offer.provider_profiles;
 }
 
-export default async function TaskPage({ params }: TaskPageProps) {
-  const { id } = await params;
+export default function TaskPage() {
+  const params = useParams<{ id: string }>();
+  const taskId = params.id;
 
-  const { data: task, error } = await supabase
-    .from("tasks")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const [task, setTask] = useState<Task | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const { data: offersData, error: offersError } = await supabase
-    .from("offers")
-    .select(
-      `
-      id,
-      task_id,
-      provider_id,
-      price,
-      message,
-      status,
-      created_at,
-      provider_profiles (
-        company_name,
-        business_type
-      )
-    `
-    )
-    .eq("task_id", id)
-    .order("created_at", { ascending: false });
+  useEffect(() => {
+    async function loadTask() {
+      setIsLoading(true);
+      setErrorMessage("");
 
-  const offers = (offersData || []) as unknown as Offer[];
+      const { data: taskData, error: taskError } = await supabase
+        .from("tasks")
+        .select("*")
+        .eq("id", taskId)
+        .single();
 
-  if (error || !task) {
+      if (taskError || !taskData) {
+        setTask(null);
+        setErrorMessage("Tega opravila nismo mogli najti v bazi.");
+        setIsLoading(false);
+        return;
+      }
+
+      const { data: offersData, error: offersError } = await supabase
+        .from("offers")
+        .select(
+          `
+          id,
+          task_id,
+          provider_id,
+          price,
+          message,
+          status,
+          created_at,
+          provider_profiles (
+            company_name,
+            business_type
+          )
+        `
+        )
+        .eq("task_id", taskId)
+        .order("created_at", { ascending: false });
+
+      if (offersError) {
+        setErrorMessage("Opravilo je bilo najdeno, ponudb pa ni bilo mogoče naložiti.");
+        console.error(offersError);
+        setTask(taskData as Task);
+        setOffers([]);
+        setIsLoading(false);
+        return;
+      }
+
+      setTask(taskData as Task);
+      setOffers((offersData || []) as unknown as Offer[]);
+      setIsLoading(false);
+    }
+
+    loadTask();
+  }, [taskId]);
+
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-8">
+        <section className="mx-auto max-w-md">
+          <Link href="/" className="text-sm font-semibold text-blue-600">
+            ← Nazaj
+          </Link>
+
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+            <p className="font-semibold text-slate-950">Nalagam opravilo...</p>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!task) {
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-8">
         <section className="mx-auto max-w-md">
@@ -86,7 +145,7 @@ export default async function TaskPage({ params }: TaskPageProps) {
             </h1>
 
             <p className="mt-4 text-base leading-7 text-slate-600">
-              Tega opravila nismo mogli najti v bazi.
+              {errorMessage || "Tega opravila nismo mogli najti v bazi."}
             </p>
           </div>
         </section>
@@ -97,8 +156,8 @@ export default async function TaskPage({ params }: TaskPageProps) {
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
       <section className="mx-auto max-w-md">
-        <Link href="/post-task" className="text-sm font-semibold text-blue-600">
-          ← Nazaj na objavo
+        <Link href="/" className="text-sm font-semibold text-blue-600">
+          ← Nazaj
         </Link>
 
         <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
@@ -121,6 +180,7 @@ export default async function TaskPage({ params }: TaskPageProps) {
 
           <div className="mt-6 border-t border-slate-100 pt-6">
             <h2 className="font-semibold text-slate-950">Opis opravila</h2>
+
             <p className="mt-2 leading-7 text-slate-600">
               {task.description}
             </p>
@@ -130,47 +190,49 @@ export default async function TaskPage({ params }: TaskPageProps) {
             <p className="text-sm font-semibold text-blue-700">
               Shranjeno v Supabase
             </p>
+
             <p className="mt-1 break-all text-sm leading-6 text-blue-700">
               ID opravila: {task.id}
             </p>
           </div>
 
           {task.status === "published" ? (
-  <div className="mt-6">
-    <Link
-      href={`/tasks/${task.id}/make-offer`}
-      className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-    >
-      Oddaj ponudbo
-    </Link>
-  </div>
-) : (
-  <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">
-    Ponudb za to opravilo ni več mogoče oddati, ker opravilo ni več odprto.
-  </div>
-)}
+            <div className="mt-6">
+              <Link
+                href={`/tasks/${task.id}/make-offer`}
+                className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+              >
+                Oddaj ponudbo
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">
+              Ponudb za to opravilo ni več mogoče oddati, ker opravilo ni več
+              odprto.
+            </div>
+          )}
 
           <TaskStatusActionButton taskId={task.id} currentStatus={task.status} />
 
-         {task.status === "confirmed" ? (
-  <Link
-    href={`/tasks/${task.id}/review`}
-    className="mt-4 block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-  >
-    Oddaj oceno
-  </Link>
-) : task.status === "reviewed" ? (
-  <div className="mt-4 rounded-2xl bg-green-100 p-4 text-sm font-semibold text-green-700">
-    Ocena je bila oddana.
-  </div>
-) : null}
-
+          {task.status === "confirmed" ? (
+            <Link
+              href={`/tasks/${task.id}/review`}
+              className="mt-4 block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+            >
+              Oddaj oceno
+            </Link>
+          ) : task.status === "reviewed" ? (
+            <div className="mt-4 rounded-2xl bg-green-100 p-4 text-sm font-semibold text-green-700">
+              Ocena je bila oddana.
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-8">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-blue-600">Ponudbe</p>
+
               <h2 className="mt-1 text-xl font-bold text-slate-950">
                 Prejete ponudbe
               </h2>
@@ -181,9 +243,9 @@ export default async function TaskPage({ params }: TaskPageProps) {
             </p>
           </div>
 
-          {offersError ? (
+          {errorMessage && task ? (
             <div className="mt-4 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
-              Napaka pri nalaganju ponudb.
+              {errorMessage}
             </div>
           ) : null}
 
@@ -228,30 +290,32 @@ export default async function TaskPage({ params }: TaskPageProps) {
                     </p>
 
                     <div className="mt-4 flex items-center justify-between gap-3">
-  <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
-    {offer.status}
-  </span>
+                      <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
+                        {offer.status}
+                      </span>
 
-  {offer.status === "accepted" && task.status === "assigned" ? (
-  <Link
-    href={`/tasks/${task.id}/payment`}
-    className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
-  >
-    Nadaljuj na plačilo
-  </Link>
-) : offer.status === "accepted" && task.status !== "assigned" ? (
-  <span className="rounded-2xl bg-green-100 px-4 py-3 text-sm font-semibold text-green-700">
-    Plačano
-  </span>
-) : (
-  <AcceptOfferButton
-    offerId={offer.id}
-    taskId={task.id}
-    status={offer.status}
-    taskStatus={task.status}
-  />
-)}
-</div>
+                      {offer.status === "accepted" &&
+                      task.status === "assigned" ? (
+                        <Link
+                          href={`/tasks/${task.id}/payment`}
+                          className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+                        >
+                          Nadaljuj na plačilo
+                        </Link>
+                      ) : offer.status === "accepted" &&
+                        task.status !== "assigned" ? (
+                        <span className="rounded-2xl bg-green-100 px-4 py-3 text-sm font-semibold text-green-700">
+                          Plačano
+                        </span>
+                      ) : (
+                        <AcceptOfferButton
+                          offerId={offer.id}
+                          taskId={task.id}
+                          status={offer.status}
+                          taskStatus={task.status}
+                        />
+                      )}
+                    </div>
                   </article>
                 );
               })

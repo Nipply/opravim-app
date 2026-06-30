@@ -1,12 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { PayTaskButton } from "./PayTaskButton";
-
-type PaymentPageProps = {
-  params: Promise<{
-    id: string;
-  }>;
-};
 
 type Task = {
   id: string;
@@ -43,39 +41,86 @@ function getOfferProvider(offer: AcceptedOffer) {
   return offer.provider_profiles;
 }
 
-export default async function PaymentPage({ params }: PaymentPageProps) {
-  const { id } = await params;
+export default function PaymentPage() {
+  const params = useParams<{ id: string }>();
+  const taskId = params.id;
 
-  const { data: taskData, error: taskError } = await supabase
-    .from("tasks")
-    .select("id, title, location, budget, status")
-    .eq("id", id)
-    .single();
+  const [task, setTask] = useState<Task | null>(null);
+  const [offer, setOffer] = useState<AcceptedOffer | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const { data: offerData, error: offerError } = await supabase
-    .from("offers")
-    .select(
-      `
-      id,
-      task_id,
-      provider_id,
-      price,
-      message,
-      status,
-      provider_profiles (
-        company_name,
-        business_type
-      )
-    `
-    )
-    .eq("task_id", id)
-    .eq("status", "accepted")
-    .single();
+  useEffect(() => {
+    async function loadPaymentData() {
+      setIsLoading(true);
+      setErrorMessage("");
 
-  const task = taskData as Task | null;
-  const offer = offerData as unknown as AcceptedOffer | null;
+      const { data: taskData, error: taskError } = await supabase
+        .from("tasks")
+        .select("id, title, location, budget, status")
+        .eq("id", taskId)
+        .single();
 
-  if (taskError || !task) {
+      if (taskError || !taskData) {
+        setErrorMessage("Opravilo ni najdeno.");
+        setIsLoading(false);
+        return;
+      }
+
+      const { data: offerData, error: offerError } = await supabase
+        .from("offers")
+        .select(
+          `
+          id,
+          task_id,
+          provider_id,
+          price,
+          message,
+          status,
+          provider_profiles (
+            company_name,
+            business_type
+          )
+        `
+        )
+        .eq("task_id", taskId)
+        .eq("status", "accepted")
+        .single();
+
+      if (offerError || !offerData) {
+        setTask(taskData as Task);
+        setErrorMessage("Ni izbrane ponudbe.");
+        setIsLoading(false);
+        return;
+      }
+
+      setTask(taskData as Task);
+      setOffer(offerData as unknown as AcceptedOffer);
+      setIsLoading(false);
+    }
+
+    loadPaymentData();
+  }, [taskId]);
+
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-8">
+        <section className="mx-auto max-w-md">
+          <Link href="/" className="text-sm font-semibold text-blue-600">
+            ← Nazaj
+          </Link>
+
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+            <p className="font-semibold text-slate-950">
+              Nalagam plačilo...
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!task) {
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-8">
         <section className="mx-auto max-w-md">
@@ -85,7 +130,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
 
           <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
             <p className="text-sm font-semibold text-red-600">
-              Opravilo ni najdeno.
+              {errorMessage || "Opravilo ni najdeno."}
             </p>
           </div>
         </section>
@@ -93,7 +138,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
     );
   }
 
-  if (offerError || !offer) {
+  if (!offer) {
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-8">
         <section className="mx-auto max-w-md">
@@ -106,7 +151,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
 
           <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
             <p className="text-sm font-semibold text-red-600">
-              Ni izbrane ponudbe.
+              {errorMessage || "Ni izbrane ponudbe."}
             </p>
 
             <p className="mt-3 text-sm leading-6 text-slate-600">
@@ -152,9 +197,7 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
           </h2>
 
           <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
-          <p className="mt-2 text-sm text-slate-600">
-            Status: {task.status}
-          </p>
+          <p className="mt-2 text-sm text-slate-600">Status: {task.status}</p>
         </div>
 
         <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">

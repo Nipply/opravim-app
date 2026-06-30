@@ -1,12 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { ReviewForm } from "./ReviewForm";
-
-type ReviewPageProps = {
-  params: Promise<{
-    id: string;
-  }>;
-};
 
 type Task = {
   id: string;
@@ -39,36 +37,92 @@ function getOfferProvider(offer: AcceptedOffer) {
   return offer.provider_profiles;
 }
 
-export default async function ReviewPage({ params }: ReviewPageProps) {
-  const { id } = await params;
+export default function ReviewPage() {
+  const params = useParams<{ id: string }>();
+  const taskId = params.id;
 
-  const { data: taskData, error: taskError } = await supabase
-    .from("tasks")
-    .select("id, title, location, status")
-    .eq("id", id)
-    .single();
+  const [task, setTask] = useState<Task | null>(null);
+  const [offer, setOffer] = useState<AcceptedOffer | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const { data: offerData, error: offerError } = await supabase
-    .from("offers")
-    .select(
-      `
-      id,
-      provider_id,
-      status,
-      provider_profiles (
-        company_name,
-        business_type
-      )
-    `
-    )
-    .eq("task_id", id)
-    .eq("status", "accepted")
-    .single();
+  useEffect(() => {
+    async function loadReviewData() {
+      setIsLoading(true);
+      setErrorMessage("");
 
-  const task = taskData as Task | null;
-  const offer = offerData as unknown as AcceptedOffer | null;
+      const { data: taskData, error: taskError } = await supabase
+        .from("tasks")
+        .select("id, title, location, status")
+        .eq("id", taskId)
+        .single();
 
-  if (taskError || !task) {
+      if (taskError || !taskData) {
+        setErrorMessage("Opravilo ni najdeno.");
+        setIsLoading(false);
+        return;
+      }
+
+      const currentTask = taskData as Task;
+      setTask(currentTask);
+
+      if (currentTask.status !== "confirmed") {
+        setErrorMessage(
+          "Oceno lahko oddaš šele po potrditvi opravljenega dela."
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      const { data: offerData, error: offerError } = await supabase
+        .from("offers")
+        .select(
+          `
+          id,
+          provider_id,
+          status,
+          provider_profiles (
+            company_name,
+            business_type
+          )
+        `
+        )
+        .eq("task_id", taskId)
+        .eq("status", "accepted")
+        .single();
+
+      if (offerError || !offerData) {
+        setErrorMessage("Izbranega izvajalca ni bilo mogoče najti.");
+        setIsLoading(false);
+        return;
+      }
+
+      setOffer(offerData as unknown as AcceptedOffer);
+      setIsLoading(false);
+    }
+
+    loadReviewData();
+  }, [taskId]);
+
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-8">
+        <section className="mx-auto max-w-md">
+          <Link href="/" className="text-sm font-semibold text-blue-600">
+            ← Nazaj
+          </Link>
+
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+            <p className="font-semibold text-slate-950">
+              Nalagam oddajo ocene...
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!task) {
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-8">
         <section className="mx-auto max-w-md">
@@ -78,7 +132,7 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
 
           <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
             <p className="text-sm font-semibold text-red-600">
-              Opravilo ni najdeno.
+              {errorMessage || "Opravilo ni najdeno."}
             </p>
           </div>
         </section>
@@ -86,7 +140,7 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
     );
   }
 
-  if (task.status !== "confirmed") {
+  if (!offer) {
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-8">
         <section className="mx-auto max-w-md">
@@ -99,28 +153,7 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
 
           <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
             <p className="text-sm font-semibold text-red-600">
-              Oceno lahko oddaš šele po potrditvi opravljenega dela.
-            </p>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  if (offerError || !offer) {
-    return (
-      <main className="min-h-screen bg-slate-50 px-6 py-8">
-        <section className="mx-auto max-w-md">
-          <Link
-            href={`/tasks/${task.id}`}
-            className="text-sm font-semibold text-blue-600"
-          >
-            ← Nazaj na opravilo
-          </Link>
-
-          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
-            <p className="text-sm font-semibold text-red-600">
-              Izbranega izvajalca ni bilo mogoče najti.
+              {errorMessage || "Izbranega izvajalca ni bilo mogoče najti."}
             </p>
           </div>
         </section>

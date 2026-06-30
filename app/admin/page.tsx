@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 
 type ProviderProfile = {
   id: string;
+  user_id: string | null;
   company_name: string;
   business_type: string;
   tax_number: string;
@@ -398,7 +399,10 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  <ProviderAdminActions providerId={provider.id} />
+                  <ProviderAdminActions
+  providerId={provider.id}
+  userId={provider.user_id}
+/>
                 </article>
               ))
             )}

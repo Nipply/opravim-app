@@ -6,10 +6,12 @@ import { supabase } from "../lib/supabase";
 
 type ProviderAdminActionsProps = {
   providerId: string;
+  userId: string | null;
 };
 
 export function ProviderAdminActions({
   providerId,
+  userId,
 }: ProviderAdminActionsProps) {
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
@@ -19,16 +21,32 @@ export function ProviderAdminActions({
     setIsUpdating(true);
     setErrorMessage("");
 
-    const { error } = await supabase
+    const { error: providerError } = await supabase
       .from("provider_profiles")
       .update({ status })
       .eq("id", providerId);
 
-    if (error) {
-      setErrorMessage("Statusa ni bilo mogoče posodobiti.");
+    if (providerError) {
+      setErrorMessage("Statusa izvajalca ni bilo mogoče posodobiti.");
       setIsUpdating(false);
-      console.error(error);
+      console.error(providerError);
       return;
+    }
+
+    if (status === "approved" && userId) {
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({ role: "provider" })
+        .eq("id", userId);
+
+      if (profileError) {
+        setErrorMessage(
+          "Izvajalec je bil odobren, role uporabnika pa ni bilo mogoče posodobiti."
+        );
+        setIsUpdating(false);
+        console.error(profileError);
+        return;
+      }
     }
 
     router.refresh();

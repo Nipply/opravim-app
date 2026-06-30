@@ -64,7 +64,7 @@ if (error || !data) {
   return;
 }
 
-router.push(`/tasks/${data.id}`);
+router.push("/customer/tasks");
 }
 if (isLoadingUser) {
   return (
@@ -114,7 +114,7 @@ if (!isLoggedIn) {
       </section>
     </main>
   );
-}
+} 
   return (
     <main className="min-h-scraeen bg-slate-50 px-6 py-8">
       <section className="mx-auto max-w-md">

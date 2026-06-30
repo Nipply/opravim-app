@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ProviderAdminActions } from "../../components/ProviderAdminActions";
 import { supabase } from "../../lib/supabase";
 
@@ -36,6 +39,13 @@ type Offer = {
   created_at: string;
 };
 
+type UserRole = "customer" | "provider" | "admin";
+
+type UserProfile = {
+  id: string;
+  role: UserRole;
+};
+
 const taskStatusLabels: Record<string, string> = {
   published: "Odprto",
   assigned: "Izvajalec izbran",
@@ -59,35 +69,168 @@ function countByStatus(items: { status: string }[]) {
   }, {});
 }
 
-export default async function AdminPage() {
-  const { data: pendingProvidersData, error: providersError } = await supabase
-    .from("provider_profiles")
-    .select("*")
-    .eq("status", "pending")
-    .order("created_at", { ascending: false });
+export default function AdminPage() {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [providers, setProviders] = useState<ProviderProfile[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const { data: tasksData, error: tasksError } = await supabase
-    .from("tasks")
-    .select("*")
-    .order("created_at", { ascending: false });
+  useEffect(() => {
+    async function loadAdminData() {
+      setIsLoading(true);
+      setErrorMessage("");
 
-  const { data: offersData, error: offersError } = await supabase
-    .from("offers")
-    .select("*")
-    .order("created_at", { ascending: false });
+      const { data: userData } = await supabase.auth.getUser();
 
-  const providers = (pendingProvidersData || []) as ProviderProfile[];
-  const tasks = (tasksData || []) as Task[];
-  const offers = (offersData || []) as Offer[];
+      if (!userData.user) {
+        setIsLoggedIn(false);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoggedIn(true);
+
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, role")
+        .eq("id", userData.user.id)
+        .single();
+
+      if (profileError || !profileData) {
+        setErrorMessage("Tvoj profil ni bil najden.");
+        setIsLoading(false);
+        return;
+      }
+
+      const userProfile = profileData as UserProfile;
+      setProfile(userProfile);
+
+      if (userProfile.role !== "admin") {
+        setIsLoading(false);
+        return;
+      }
+
+      const { data: pendingProvidersData, error: providersError } =
+        await supabase
+          .from("provider_profiles")
+          .select("*")
+          .eq("status", "pending")
+          .order("created_at", { ascending: false });
+
+      const { data: tasksData, error: tasksError } = await supabase
+        .from("tasks")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const { data: offersData, error: offersError } = await supabase
+        .from("offers")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (providersError || tasksError || offersError) {
+        setErrorMessage("Pri nalaganju admin podatkov je prišlo do napake.");
+        setIsLoading(false);
+        return;
+      }
+
+      setProviders((pendingProvidersData || []) as ProviderProfile[]);
+      setTasks((tasksData || []) as Task[]);
+      setOffers((offersData || []) as Offer[]);
+      setIsLoading(false);
+    }
+
+    loadAdminData();
+  }, []);
 
   const taskStatusCounts = countByStatus(tasks);
   const offerStatusCounts = countByStatus(offers);
 
   const activeTasks = tasks.filter((task) =>
-    ["published", "assigned", "paid", "in_progress", "completed", "confirmed"].includes(
-      task.status
-    )
+    [
+      "published",
+      "assigned",
+      "paid",
+      "in_progress",
+      "completed",
+      "confirmed",
+    ].includes(task.status)
   );
+
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-8">
+        <section className="mx-auto max-w-md">
+          <Link href="/" className="text-sm font-semibold text-blue-600">
+            ← Nazaj
+          </Link>
+
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+            <p className="font-semibold text-slate-950">
+              Preverjam dostop...
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-8">
+        <section className="mx-auto max-w-md">
+          <Link href="/" className="text-sm font-semibold text-blue-600">
+            ← Nazaj
+          </Link>
+
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+            <p className="text-sm font-semibold text-red-600">
+              Dostop zavrnjen
+            </p>
+
+            <h1 className="mt-2 text-3xl font-bold text-slate-950">
+              Za admin moraš biti prijavljen.
+            </h1>
+
+            <Link
+              href="/login"
+              className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center font-semibold text-white"
+            >
+              Prijava
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (profile?.role !== "admin") {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-8">
+        <section className="mx-auto max-w-md">
+          <Link href="/" className="text-sm font-semibold text-blue-600">
+            ← Nazaj
+          </Link>
+
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+            <p className="text-sm font-semibold text-red-600">
+              Dostop zavrnjen
+            </p>
+
+            <h1 className="mt-2 text-3xl font-bold text-slate-950">
+              Nimaš admin dostopa.
+            </h1>
+
+            <p className="mt-3 text-base leading-7 text-slate-600">
+              Ta stran je namenjena samo uporabnikom z vlogo admin.
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
@@ -107,6 +250,12 @@ export default async function AdminPage() {
             Pregled izvajalcev, opravil, ponudb in stanja platforme.
           </p>
         </div>
+
+        {errorMessage ? (
+          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+            {errorMessage}
+          </div>
+        ) : null}
 
         <div className="mt-8 grid grid-cols-2 gap-3">
           <div className="rounded-3xl bg-white p-4 shadow-sm">
@@ -133,12 +282,6 @@ export default async function AdminPage() {
             <p className="mt-1 text-sm text-slate-600">Aktivna opravila</p>
           </div>
         </div>
-
-        {providersError || tasksError || offersError ? (
-          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
-            Pri nalaganju admin podatkov je prišlo do napake.
-          </div>
-        ) : null}
 
         <div className="mt-8 rounded-3xl bg-white p-5 shadow-sm">
           <p className="text-sm font-semibold text-purple-600">Statusi</p>

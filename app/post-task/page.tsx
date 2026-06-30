@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
 export default function PostTaskPage() {
@@ -15,6 +15,19 @@ export default function PostTaskPage() {
   const [budget, setBudget] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoadingUser, setIsLoadingUser] = useState(true);
+
+  useEffect(() => {
+  async function loadUser() {
+    const { data } = await supabase.auth.getUser();
+
+    setIsLoggedIn(Boolean(data.user));
+    setIsLoadingUser(false);
+  }
+
+  loadUser();
+}, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -53,9 +66,57 @@ if (error || !data) {
 
 router.push(`/tasks/${data.id}`);
 }
-
+if (isLoadingUser) {
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
+      <section className="mx-auto max-w-md">
+        <Link href="/" className="text-sm font-semibold text-blue-600">
+          ← Nazaj
+        </Link>
+
+        <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+          <p className="font-semibold text-slate-950">
+            Preverjam prijavo...
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}
+if (!isLoggedIn) {
+  return (
+    <main className="min-h-screen bg-slate-50 px-6 py-8">
+      <section className="mx-auto max-w-md">
+        <Link href="/" className="text-sm font-semibold text-blue-600">
+          ← Nazaj
+        </Link>
+
+        <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+          <p className="text-sm font-semibold text-red-600">
+            Prijava je potrebna
+          </p>
+
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
+            Za objavo opravila se moraš prijaviti.
+          </h1>
+
+          <p className="mt-3 text-base leading-7 text-slate-600">
+            Opravilo mora biti povezano s tvojim uporabniškim računom.
+          </p>
+
+          <Link
+            href="/login"
+            className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center font-semibold text-white"
+          >
+            Prijava / registracija
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}
+  return (
+    <main className="min-h-scraeen bg-slate-50 px-6 py-8">
       <section className="mx-auto max-w-md">
         <Link href="/" className="text-sm font-semibold text-blue-600">
           ← Nazaj

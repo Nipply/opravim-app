@@ -30,6 +30,7 @@ export default function CustomerTasksPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadTasks() {
@@ -45,6 +46,25 @@ export default function CustomerTasksPage() {
       }
 
       setIsLoggedIn(true);
+
+      const { data: profileData, error: profileError } = await supabase
+  .from("profiles")
+  .select("role")
+  .eq("id", userData.user.id)
+  .single();
+
+if (profileError || !profileData) {
+  setErrorMessage("Tvoj profil ni bil najden.");
+  setIsLoading(false);
+  return;
+}
+
+setUserRole(profileData.role);
+
+if (profileData.role !== "customer") {
+  setIsLoading(false);
+  return;
+}
 
       const { data, error } = await supabase
         .from("tasks")
@@ -99,7 +119,27 @@ export default function CustomerTasksPage() {
             </Link>
           </div>
         ) : null}
+             {isLoggedIn && userRole && userRole !== "customer" && !isLoading ? (
+  <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+    <p className="text-sm font-semibold text-red-600">Dostop zavrnjen</p>
 
+    <h2 className="mt-2 text-2xl font-bold text-slate-950">
+      Ta pogled je namenjen strankam.
+    </h2>
+
+    <p className="mt-3 text-sm leading-6 text-slate-600">
+      Prijavljen si z drugo vlogo, zato ne moreš dostopati do strani
+      “Moja opravila”.
+    </p>
+
+    <Link
+      href="/"
+      className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+    >
+      Nazaj na moj pogled
+    </Link>
+  </div>
+) : null}
         {isLoading ? (
           <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
             <p className="font-semibold text-slate-950">Nalagam opravila...</p>
@@ -112,7 +152,7 @@ export default function CustomerTasksPage() {
           </div>
         ) : null}
 
-        {isLoggedIn && !isLoading ? (
+        {isLoggedIn && userRole === "customer" && !isLoading ? (
           <div className="mt-8 space-y-4">
             {tasks.length === 0 ? (
               <div className="rounded-3xl bg-white p-5 shadow-sm">

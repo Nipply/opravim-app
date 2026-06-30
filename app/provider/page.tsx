@@ -67,16 +67,25 @@ export default function ProviderPage() {
   setIsSubmitting(true);
   setErrorMessage("");
 
-  const { error } = await supabase.from("provider_profiles").insert({
-    company_name: companyName,
-    business_type: businessType,
-    tax_number: taxNumber,
-    registration_number: registrationNumber,
-    categories: selectedCategories.join(", "),
-    service_area: serviceArea,
-    description,
-    status: "pending",
-  });
+  const { data: userData } = await supabase.auth.getUser();
+
+if (!userData.user) {
+  setErrorMessage("Za prijavo izvajalca se moraš najprej prijaviti.");
+  setIsSubmitting(false);
+  return;
+}
+
+const { error } = await supabase.from("provider_profiles").insert({
+  company_name: companyName,
+  business_type: businessType,
+  tax_number: taxNumber,
+  registration_number: registrationNumber,
+  categories: selectedCategories.join(", "),
+  service_area: serviceArea,
+  description,
+  status: "pending",
+  user_id: userData.user.id,
+});
 
   if (error) {
     setErrorMessage("Pri pošiljanju prijave je prišlo do napake.");

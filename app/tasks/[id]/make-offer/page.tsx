@@ -1,12 +1,9 @@
-import Link from "next/link";
-import { supabase } from "../../../lib/supabase";
-import { MakeOfferForm } from "./MakeOfferForm";
+"use client";
 
-type MakeOfferPageProps = {
-  params: Promise<{
-    id: string;
-  }>;
-};
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
+import { supabase } from "../../../../lib/supabase";
 
 type Task = {
   id: string;
@@ -18,49 +15,109 @@ type Task = {
 type ProviderProfile = {
   id: string;
   company_name: string;
+  status: string;
 };
 
-export default async function MakeOfferPage({ params }: MakeOfferPageProps) {
-  const { id } = await params;
+export default function MakeOfferPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const taskId = params.id;
 
-  const { data: taskData, error: taskError } = await supabase
-    .from("tasks")
-    .select("id, title, location, budget")
-    .eq("id", id)
-    .single();
+  const [task, setTask] = useState<Task | null>(null);
+  const [provider, setProvider] = useState<ProviderProfile | null>(null);
+  const [price, setPrice] = useState("");
+  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const { data: providerData, error: providerError } = await supabase
-    .from("provider_profiles")
-    .select("id, company_name")
-    .eq("status", "approved")
-    .order("created_at", { ascending: false });
+  useEffect(() => {
+    async function loadPageData() {
+      setIsLoading(true);
+      setErrorMessage("");
 
-  const task = taskData as Task | null;
-  const providers = (providerData || []) as ProviderProfile[];
+      const { data: userData } = await supabase.auth.getUser();
 
-  if (taskError || !task) {
-    return (
-      <main className="min-h-screen bg-slate-50 px-6 py-8">
-        <section className="mx-auto max-w-md">
-          <Link href="/" className="text-sm font-semibold text-blue-600">
-            ← Nazaj
-          </Link>
+      if (!userData.user) {
+        setErrorMessage("Za oddajo ponudbe se moraš najprej prijaviti.");
+        setIsLoading(false);
+        return;
+      }
 
-          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
-            <p className="text-sm font-semibold text-red-600">
-              Opravilo ni najdeno
-            </p>
-          </div>
-        </section>
-      </main>
-    );
+      const { data: taskData, error: taskError } = await supabase
+        .from("tasks")
+        .select("id, title, location, budget")
+        .eq("id", taskId)
+        .single();
+
+      if (taskError || !taskData) {
+        setErrorMessage("Opravila ni bilo mogoče najti.");
+        setIsLoading(false);
+        return;
+      }
+
+      const { data: providerData, error: providerError } = await supabase
+        .from("provider_profiles")
+        .select("id, company_name, status")
+        .eq("user_id", userData.user.id)
+        .eq("status", "approved")
+        .single();
+
+      if (providerError || !providerData) {
+        setErrorMessage(
+          "Za oddajo ponudbe potrebuješ odobren izvajalski profil."
+        );
+        setTask(taskData as Task);
+        setIsLoading(false);
+        return;
+      }
+
+      setTask(taskData as Task);
+      setProvider(providerData as ProviderProfile);
+      setIsLoading(false);
+    }
+
+    loadPageData();
+  }, [taskId]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!provider || !task) {
+      setErrorMessage("Manjkajo podatki za oddajo ponudbe.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage("");
+
+    const { error } = await supabase.from("offers").insert({
+      task_id: task.id,
+      provider_id: provider.id,
+      price,
+      message,
+      status: "pending",
+    });
+
+    if (error) {
+      setErrorMessage("Ponudbe ni bilo mogoče oddati.");
+      setIsSubmitting(false);
+      console.error(error);
+      return;
+    }
+
+    router.push(`/tasks/${task.id}`);
+    router.refresh();
   }
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
       <section className="mx-auto max-w-md">
-        <Link href={`/tasks/${task.id}`} className="text-sm font-semibold text-blue-600">
-          ← Nazaj na opravilo
+        <Link
+          href={task ? `/tasks/${task.id}` : "/tasks"}
+          className="text-sm font-semibold text-blue-600"
+        >
+          ← Nazaj
         </Link>
 
         <div className="mt-6">
@@ -71,28 +128,95 @@ export default async function MakeOfferPage({ params }: MakeOfferPageProps) {
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            Izberi odobrenega izvajalca in oddaj ponudbo za to opravilo.
+            Ponudbo lahko odda samo prijavljen uporabnik z odobrenim izvajalskim
+            profilom.
           </p>
         </div>
 
-        <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-          <p className="text-sm font-semibold text-slate-500">Opravilo</p>
-          <h2 className="mt-1 text-xl font-bold text-slate-950">
-            {task.title}
-          </h2>
-          <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
-          <p className="mt-1 text-sm font-semibold text-slate-900">
-            Budget: {task.budget}
-          </p>
-        </div>
-
-        {providerError ? (
-          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
-            Napaka pri nalaganju izvajalcev.
+        {isLoading ? (
+          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="font-semibold text-slate-950">Nalagam...</p>
           </div>
         ) : null}
 
-        <MakeOfferForm taskId={task.id} providers={providers} />
+        {task ? (
+          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="text-sm font-semibold text-slate-500">Opravilo</p>
+
+            <h2 className="mt-1 text-xl font-bold text-slate-950">
+              {task.title}
+            </h2>
+
+            <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
+
+            <p className="mt-1 text-sm font-semibold text-slate-900">
+              Budget: {task.budget}
+            </p>
+          </div>
+        ) : null}
+
+        {provider ? (
+          <div className="mt-4 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="text-sm font-semibold text-slate-500">
+              Oddajaš kot izvajalec
+            </p>
+
+            <h2 className="mt-1 text-xl font-bold text-slate-950">
+              {provider.company_name}
+            </h2>
+
+            <p className="mt-2 text-sm font-semibold text-green-600">
+              Approved
+            </p>
+          </div>
+        ) : null}
+
+        {errorMessage ? (
+          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+            {errorMessage}
+          </div>
+        ) : null}
+
+        {provider && task ? (
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <div>
+              <label className="text-sm font-semibold text-slate-900">
+                Cena ponudbe
+              </label>
+
+              <input
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
+                required
+                placeholder="npr. 85 €"
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold text-slate-900">
+                Sporočilo stranki
+              </label>
+
+              <textarea
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                required
+                rows={5}
+                placeholder="Npr. Lahko pridem jutri popoldne. Cena vključuje prihod in delo."
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full rounded-2xl bg-green-600 px-5 py-4 text-base font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {isSubmitting ? "Oddajam..." : "Oddaj ponudbo"}
+            </button>
+          </form>
+        ) : null}
       </section>
     </main>
   );

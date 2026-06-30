@@ -1,4 +1,4 @@
-"use client";
+/* "use client";
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
@@ -122,4 +122,4 @@ export function MakeOfferForm({ taskId, providers }: MakeOfferFormProps) {
       </button>
     </form>
   );
-}
+}*/

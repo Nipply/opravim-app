@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 
 type Task = {
@@ -22,13 +25,46 @@ const statusLabels: Record<string, string> = {
   reviewed: "Ocenjeno",
 };
 
-export default async function CustomerTasksPage() {
-  const { data, error } = await supabase
-    .from("tasks")
-    .select("*")
-    .order("created_at", { ascending: false });
+export default function CustomerTasksPage() {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const tasks = (data || []) as Task[];
+  useEffect(() => {
+    async function loadTasks() {
+      setIsLoading(true);
+      setErrorMessage("");
+
+      const { data: userData } = await supabase.auth.getUser();
+
+      if (!userData.user) {
+        setIsLoggedIn(false);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoggedIn(true);
+
+      const { data, error } = await supabase
+        .from("tasks")
+        .select("*")
+        .eq("customer_id", userData.user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        setErrorMessage("Napaka pri nalaganju tvojih opravil.");
+        console.error(error);
+        setIsLoading(false);
+        return;
+      }
+
+      setTasks((data || []) as Task[]);
+      setIsLoading(false);
+    }
+
+    loadTasks();
+  }, []);
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
@@ -45,76 +81,98 @@ export default async function CustomerTasksPage() {
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            Demo pregled vseh opravil. Kasneje bo tukaj stranka videla samo
-            svoja opravila.
+            Tukaj vidiš opravila, ki si jih objavil s prijavljenim računom.
           </p>
         </div>
 
-        {error ? (
-          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
-            Napaka pri nalaganju opravil.
+        {!isLoggedIn && !isLoading ? (
+          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="font-semibold text-slate-950">
+              Za ogled svojih opravil se moraš prijaviti.
+            </p>
+
+            <Link
+              href="/login"
+              className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+            >
+              Prijava / registracija
+            </Link>
           </div>
         ) : null}
 
-        <div className="mt-8 space-y-4">
-          {tasks.length === 0 ? (
-            <div className="rounded-3xl bg-white p-5 shadow-sm">
-              <p className="font-semibold text-slate-950">
-                Nimaš še nobenega opravila.
-              </p>
+        {isLoading ? (
+          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="font-semibold text-slate-950">Nalagam opravila...</p>
+          </div>
+        ) : null}
 
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Objavi prvo opravilo in prikazalo se bo tukaj.
-              </p>
+        {errorMessage ? (
+          <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
+            {errorMessage}
+          </div>
+        ) : null}
 
-              <Link
-                href="/post-task"
-                className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
-              >
-                Objavi opravilo
-              </Link>
-            </div>
-          ) : (
-            tasks.map((task) => (
-              <article
-                key={task.id}
-                className="rounded-3xl bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-950">
-                      {task.title}
-                    </h2>
+        {isLoggedIn && !isLoading ? (
+          <div className="mt-8 space-y-4">
+            {tasks.length === 0 ? (
+              <div className="rounded-3xl bg-white p-5 shadow-sm">
+                <p className="font-semibold text-slate-950">
+                  Nimaš še nobenega opravila.
+                </p>
 
-                    <p className="mt-1 text-sm text-slate-600">
-                      {task.location}
-                    </p>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Objavi prvo opravilo in prikazalo se bo tukaj.
+                </p>
+
+                <Link
+                  href="/post-task"
+                  className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+                >
+                  Objavi opravilo
+                </Link>
+              </div>
+            ) : (
+              tasks.map((task) => (
+                <article
+                  key={task.id}
+                  className="rounded-3xl bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-950">
+                        {task.title}
+                      </h2>
+
+                      <p className="mt-1 text-sm text-slate-600">
+                        {task.location}
+                      </p>
+                    </div>
+
+                    <p className="font-bold text-slate-950">{task.budget}</p>
                   </div>
 
-                  <p className="font-bold text-slate-950">{task.budget}</p>
-                </div>
+                  <div className="mt-4 space-y-2 text-sm text-slate-600">
+                    <p>🏷️ {task.category}</p>
+                    <p className="line-clamp-2">{task.description}</p>
+                  </div>
 
-                <div className="mt-4 space-y-2 text-sm text-slate-600">
-                  <p>🏷️ {task.category}</p>
-                  <p className="line-clamp-2">{task.description}</p>
-                </div>
+                  <div className="mt-5 flex items-center justify-between gap-3">
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                      {statusLabels[task.status] || task.status}
+                    </span>
 
-                <div className="mt-5 flex items-center justify-between gap-3">
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                    {statusLabels[task.status] || task.status}
-                  </span>
-
-                  <Link
-                    href={`/tasks/${task.id}`}
-                    className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
-                  >
-                    Preglej
-                  </Link>
-                </div>
-              </article>
-            ))
-          )}
-        </div>
+                    <Link
+                      href={`/tasks/${task.id}`}
+                      className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+                    >
+                      Preglej
+                    </Link>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        ) : null}
       </section>
     </main>
   );

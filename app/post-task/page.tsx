@@ -22,7 +22,15 @@ export default function PostTaskPage() {
   setIsSubmitting(true);
   setErrorMessage("");
 
-  const { data, error } = await supabase
+  const { data: userData } = await supabase.auth.getUser();
+
+if (!userData.user) {
+  setErrorMessage("Za objavo opravila se moraš najprej prijaviti.");
+  setIsSubmitting(false);
+  return;
+}
+
+const { data, error } = await supabase
   .from("tasks")
   .insert({
     title,
@@ -31,6 +39,7 @@ export default function PostTaskPage() {
     location,
     budget,
     status: "published",
+    customer_id: userData.user.id,
   })
   .select("id")
   .single();

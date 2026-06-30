@@ -55,22 +55,6 @@ export default function LoginPage() {
         return;
       }
 
-      if (data.user) {
-        const { error: profileError } = await supabase.from("profiles").insert({
-          id: data.user.id,
-          full_name: fullName,
-          role,
-        });
-
-        if (profileError) {
-          setErrorMessage(
-            "Uporabnik je bil ustvarjen, profil pa se ni shranil."
-          );
-          console.error(profileError);
-          setIsSubmitting(false);
-          return;
-        }
-      }
 
       setMessage("Registracija je uspela. Zdaj se lahko prijaviš.");
       setMode("login");

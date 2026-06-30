@@ -25,6 +25,7 @@ export default function MakeOfferPage() {
 
   const [task, setTask] = useState<Task | null>(null);
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [price, setPrice] = useState("");
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -43,6 +44,26 @@ export default function MakeOfferPage() {
         setIsLoading(false);
         return;
       }
+
+      const { data: profileData, error: profileError } = await supabase
+  .from("profiles")
+  .select("role")
+  .eq("id", userData.user.id)
+  .single();
+
+if (profileError || !profileData) {
+  setErrorMessage("Tvoj profil ni bil najden.");
+  setIsLoading(false);
+  return;
+}
+
+setUserRole(profileData.role);
+
+if (profileData.role !== "provider") {
+  setErrorMessage("Ponudbo lahko odda samo uporabnik z vlogo izvajalec.");
+  setIsLoading(false);
+  return;
+}
 
       const { data: taskData, error: taskError } = await supabase
         .from("tasks")
@@ -176,6 +197,15 @@ export default function MakeOfferPage() {
             {errorMessage}
           </div>
         ) : null}
+
+        {errorMessage && !provider ? (
+  <Link
+    href="/"
+    className="mt-4 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+  >
+    Nazaj na moj pogled
+  </Link>
+) : null}
 
         {provider && task ? (
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">

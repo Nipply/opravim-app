@@ -181,13 +181,22 @@ export default function TaskPage() {
   const isProvider = userRole === "provider";
 
   const acceptedOffer = offers.find((offer) => offer.status === "accepted");
-  const acceptedProvider = acceptedOffer ? getOfferProvider(acceptedOffer) : null;
-  const isAcceptedProvider =
-    acceptedProvider?.user_id !== null &&
-    acceptedProvider?.user_id === currentUserId;
+const acceptedProvider = acceptedOffer ? getOfferProvider(acceptedOffer) : null;
+const isAcceptedProvider =
+  acceptedProvider?.user_id !== null &&
+  acceptedProvider?.user_id === currentUserId;
 
-  const canMakeOffer =
-    isProvider && task.status === "published" && !isCustomerOwner;
+const hasCurrentProviderOffer = offers.some((offer) => {
+  const provider = getOfferProvider(offer);
+
+  return provider?.user_id === currentUserId;
+});
+
+const canMakeOffer =
+  isProvider &&
+  task.status === "published" &&
+  !isCustomerOwner &&
+  !hasCurrentProviderOffer;
 
   const canAcceptOffers =
     (isCustomerOwner || isAdmin) && task.status === "published";
@@ -248,16 +257,11 @@ export default function TaskPage() {
             </p>
           </div>
 
-          {canMakeOffer ? (
-            <div className="mt-6">
-              <Link
-                href={`/tasks/${task.id}/make-offer`}
-                className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-              >
-                Oddaj ponudbo
-              </Link>
-            </div>
-          ) : null}
+          {isProvider && hasCurrentProviderOffer && task.status === "published" ? (
+  <div className="mt-6 rounded-2xl bg-green-50 p-4 text-sm font-semibold text-green-700">
+    Za to opravilo si že oddal ponudbo.
+  </div>
+) : null}
 
           {!canMakeOffer && task.status === "published" && isCustomer ? (
             <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">

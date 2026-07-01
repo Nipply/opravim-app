@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
 type Task = {
@@ -17,9 +17,20 @@ type Task = {
   preferred_time: string | null;
 };
 
+const categories = [
+  "Košnja / vrtna opravila",
+  "Selitve / fizična pomoč",
+  "Montaža pohištva",
+  "Odvoz kosovnih stvari",
+  "Čiščenje",
+  "Ostalo",
+];
+
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [offeredTaskIds, setOfferedTaskIds] = useState<string[]>([]);
+  const [selectedLocation, setSelectedLocation] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -63,16 +74,16 @@ export default function TasksPage() {
       }
 
       let tasksQuery = supabase
-  .from("tasks")
-  .select("*")
-  .eq("status", "published")
-  .order("created_at", { ascending: false });
+        .from("tasks")
+        .select("*")
+        .eq("status", "published")
+        .order("created_at", { ascending: false });
 
-if (profileData.role === "provider") {
-  tasksQuery = tasksQuery.neq("customer_id", userData.user.id);
-}
+      if (profileData.role === "provider") {
+        tasksQuery = tasksQuery.neq("customer_id", userData.user.id);
+      }
 
-const { data, error } = await tasksQuery;
+      const { data, error } = await tasksQuery;
 
       if (error) {
         setErrorMessage("Napaka pri nalaganju odprtih opravil.");
@@ -110,6 +121,31 @@ const { data, error } = await tasksQuery;
 
     loadTasks();
   }, []);
+
+  const locationOptions = useMemo(() => {
+    return Array.from(new Set(tasks.map((task) => task.location)))
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    return tasks.filter((task) => {
+      const matchesLocation =
+        !selectedLocation || task.location === selectedLocation;
+
+      const matchesCategory =
+        !selectedCategory || task.category.includes(selectedCategory);
+
+      return matchesLocation && matchesCategory;
+    });
+  }, [tasks, selectedLocation, selectedCategory]);
+
+  function clearFilters() {
+    setSelectedLocation("");
+    setSelectedCategory("");
+  }
+
+  const hasActiveFilters = Boolean(selectedLocation || selectedCategory);
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
@@ -160,72 +196,175 @@ const { data, error } = await tasksQuery;
         {isLoggedIn &&
         !isLoading &&
         (userRole === "provider" || userRole === "admin") ? (
-          <div className="mt-8 space-y-4">
-            {tasks.length === 0 ? (
-              <div className="rounded-3xl bg-white p-5 shadow-sm">
-                <p className="font-semibold text-slate-950">
-                  Trenutno ni odprtih opravil.
-                </p>
+          <div className="mt-8">
+            {tasks.length > 0 ? (
+              <div className="mb-5 rounded-3xl bg-white p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-950">
+                      Filtri
+                    </p>
 
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Ko stranka objavi novo opravilo, se bo prikazalo tukaj.
-                </p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Prikazano: {filteredTasks.length} / {tasks.length}
+                    </p>
+                  </div>
+
+                  {hasActiveFilters ? (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="text-sm font-semibold text-blue-600"
+                    >
+                      Počisti
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <label
+                      htmlFor="locationFilter"
+                      className="text-sm font-semibold text-slate-900"
+                    >
+                      Mesto
+                    </label>
+
+                    <select
+                      id="locationFilter"
+                      value={selectedLocation}
+                      onChange={(event) =>
+                        setSelectedLocation(event.target.value)
+                      }
+                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500"
+                    >
+                      <option value="">Vsa mesta</option>
+
+                      {locationOptions.map((location) => (
+                        <option key={location} value={location}>
+                          {location}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="categoryFilter"
+                      className="text-sm font-semibold text-slate-900"
+                    >
+                      Kategorija
+                    </label>
+
+                    <select
+                      id="categoryFilter"
+                      value={selectedCategory}
+                      onChange={(event) =>
+                        setSelectedCategory(event.target.value)
+                      }
+                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500"
+                    >
+                      <option value="">Vse kategorije</option>
+
+                      {categories.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
-            ) : (
-              tasks.map((task) => {
-                const hasOffered = offeredTaskIds.includes(task.id);
+            ) : null}
 
-                return (
-                  <article
-                    key={task.id}
-                    className="rounded-3xl bg-white p-5 shadow-sm"
+            <div className="space-y-4">
+              {tasks.length === 0 ? (
+                <div className="rounded-3xl bg-white p-5 shadow-sm">
+                  <p className="font-semibold text-slate-950">
+                    Trenutno ni odprtih opravil.
+                  </p>
+
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    Ko stranka objavi novo opravilo, se bo prikazalo tukaj.
+                  </p>
+                </div>
+              ) : filteredTasks.length === 0 ? (
+                <div className="rounded-3xl bg-white p-5 shadow-sm">
+                  <p className="font-semibold text-slate-950">
+                    Ni opravil za izbrane filtre.
+                  </p>
+
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    Poskusi drugo mesto ali drugo kategorijo.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="mt-5 w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-semibold text-white"
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-lg font-bold text-slate-950">
-                          {task.title}
-                        </h2>
+                    Počisti filtre
+                  </button>
+                </div>
+              ) : (
+                filteredTasks.map((task) => {
+                  const hasOffered = offeredTaskIds.includes(task.id);
 
-                        <p className="mt-1 text-sm text-slate-600">
-                          {task.location}
+                  return (
+                    <article
+                      key={task.id}
+                      className="rounded-3xl bg-white p-5 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h2 className="text-lg font-bold text-slate-950">
+                            {task.title}
+                          </h2>
+
+                          <p className="mt-1 text-sm text-slate-600">
+                            📍 {task.location}
+                          </p>
+
+                          <p className="mt-2 text-sm text-slate-600">
+                            📅 {task.preferred_time || "Termin po dogovoru"}
+                          </p>
+                        </div>
+
+                        <p className="font-bold text-slate-950">
+                          {task.budget} €
                         </p>
-                        <p className="mt-2 text-sm text-slate-600">
-  📅 {task.preferred_time || "Termin po dogovoru"}
-</p>
                       </div>
 
-                      <p className="font-bold text-slate-950">{task.budget} €</p>
-                    </div>
+                      <div className="mt-4 space-y-2 text-sm text-slate-600">
+                        <p>🏷️ {task.category}</p>
+                        <p className="line-clamp-2">{task.description}</p>
+                      </div>
 
-                    <div className="mt-4 space-y-2 text-sm text-slate-600">
-                      <p>🏷️ {task.category}</p>
-                      <p className="line-clamp-2">{task.description}</p>
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between gap-3">
-                      <div className="flex flex-wrap gap-2">
-                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                          Odprto
-                        </span>
-
-                        {hasOffered ? (
-                          <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
-                            Ponudba oddana
+                      <div className="mt-5 flex items-center justify-between gap-3">
+                        <div className="flex flex-wrap gap-2">
+                          <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                            Odprto
                           </span>
-                        ) : null}
-                      </div>
 
-                      <Link
-                        href={`/tasks/${task.id}`}
-                        className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
-                      >
-                        Preglej
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })
-            )}
+                          {hasOffered ? (
+                            <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+                              Ponudba oddana
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <Link
+                          href={`/tasks/${task.id}`}
+                          className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+                        >
+                          Preglej
+                        </Link>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
           </div>
         ) : null}
       </section>

@@ -27,6 +27,12 @@ const categories = [
   "Ostalo",
 ];
 
+const statusLabels: Record<string, string> = {
+  pending: "V pregledu",
+  approved: "Odobren",
+  rejected: "Zavrnjen",
+};
+
 export default function ProviderPage() {
   const router = useRouter();
 
@@ -194,6 +200,9 @@ export default function ProviderPage() {
   }
 
   if (existingProfile) {
+    const statusLabel =
+      statusLabels[existingProfile.status] || existingProfile.status;
+
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-8">
         <section className="mx-auto max-w-md">
@@ -201,70 +210,142 @@ export default function ProviderPage() {
             ← Nazaj
           </Link>
 
-          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
-            <p className="text-sm font-semibold text-green-600">
-              Izvajalski profil
-            </p>
+          <div className="mt-6">
+            <p className="text-sm font-semibold text-green-600">Izvajalec</p>
 
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
-              {existingProfile.company_name}
+              Moj izvajalski profil
             </h1>
 
-            <p className="mt-2 text-base font-semibold text-slate-700">
-              {existingProfile.business_type}
+            <p className="mt-3 text-base leading-7 text-slate-600">
+              Tukaj vidiš stanje svojega izvajalskega profila in javne podatke,
+              ki jih vidijo stranke.
             </p>
+          </div>
 
-            <div className="mt-5 space-y-3 text-sm text-slate-600">
-              <p>📌 Status: {existingProfile.status}</p>
-              <p>🏷️ {existingProfile.categories}</p>
-              <p>📍 {existingProfile.service_area}</p>
-              <p>🧾 Davčna: {existingProfile.tax_number}</p>
-              <p>🏢 Matična: {existingProfile.registration_number}</p>
+          <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-slate-500">
+                  Podjetje
+                </p>
+
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+                  {existingProfile.company_name}
+                </h2>
+
+                <p className="mt-2 text-base font-semibold text-slate-700">
+                  {existingProfile.business_type}
+                </p>
+              </div>
+
+              <span
+                className={
+                  existingProfile.status === "approved"
+                    ? "rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700"
+                    : existingProfile.status === "pending"
+                      ? "rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700"
+                      : "rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700"
+                }
+              >
+                {statusLabel}
+              </span>
             </div>
 
             <div className="mt-6 rounded-2xl bg-slate-50 p-4">
-              <p className="text-sm leading-6 text-slate-700">
+  <div className="space-y-3 text-sm text-slate-700">
+    <p>
+      <span className="font-semibold text-slate-950">🏷️ Kategorije:</span>{" "}
+      {existingProfile.categories}
+    </p>
+
+    <p>
+      <span className="font-semibold text-slate-950">📍 Območje dela:</span>{" "}
+      {existingProfile.service_area}
+    </p>
+
+    <p>
+      <span className="font-semibold text-slate-950">🧾 Davčna:</span>{" "}
+      {existingProfile.tax_number}
+    </p>
+
+    <p>
+      <span className="font-semibold text-slate-950">🏢 Matična:</span>{" "}
+      {existingProfile.registration_number}
+    </p>
+  </div>
+</div>
+
+            <div className="mt-6 border-t border-slate-100 pt-6">
+              <h3 className="font-semibold text-slate-950">Opis storitev</h3>
+
+              <p className="mt-2 leading-7 text-slate-600">
                 {existingProfile.description}
               </p>
             </div>
-
-            {existingProfile.status === "pending" ? (
-              <div className="mt-6 rounded-2xl bg-yellow-50 p-4 text-sm font-medium text-yellow-700">
-                Tvoja prijava je v pregledu. Ko jo admin odobri, boš lahko
-                oddajal ponudbe.
-              </div>
-            ) : null}
-
-            {existingProfile.status === "approved" ? (
-              <div className="mt-6 space-y-3">
-                <div className="rounded-2xl bg-green-50 p-4 text-sm font-medium text-green-700">
-                  Tvoj profil je odobren. Lahko oddajaš ponudbe na odprta
-                  opravila.
-                </div>
-
-                <Link
-                  href="/tasks"
-                  className="block rounded-2xl bg-green-600 px-5 py-4 text-center font-semibold text-white"
-                >
-                  Poglej odprta opravila
-                </Link>
-
-                <Link
-                  href="/provider/tasks"
-                  className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center font-semibold text-slate-900"
-                >
-                  Moje ponudbe
-                </Link>
-              </div>
-            ) : null}
-
-            {existingProfile.status === "rejected" ? (
-              <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">
-                Tvoja prijava je bila zavrnjena. Kasneje lahko dodamo možnost
-                ponovne prijave ali popravka podatkov.
-              </div>
-            ) : null}
           </div>
+
+          {existingProfile.status === "pending" ? (
+            <div className="mt-6 rounded-3xl bg-yellow-50 p-5 shadow-sm">
+              <p className="font-semibold text-yellow-800">
+                Tvoja prijava je v pregledu.
+              </p>
+
+              <p className="mt-2 text-sm leading-6 text-yellow-700">
+                Ko jo admin odobri, bo tvoj profil javen in lahko boš oddajal
+                ponudbe.
+              </p>
+            </div>
+          ) : null}
+
+          {existingProfile.status === "approved" ? (
+            <div className="mt-6 space-y-3">
+              <div className="rounded-3xl bg-green-50 p-5 shadow-sm">
+                <p className="font-semibold text-green-800">
+                  Tvoj profil je odobren.
+                </p>
+
+                <p className="mt-2 text-sm leading-6 text-green-700">
+                  Stranke lahko vidijo tvoj javni profil, ti pa lahko oddajaš
+                  ponudbe na odprta opravila.
+                </p>
+              </div>
+
+              <Link
+                href={`/providers/${existingProfile.id}`}
+                className="block rounded-2xl bg-blue-600 px-5 py-4 text-center font-semibold text-white"
+              >
+                Poglej javni profil
+              </Link>
+
+              <Link
+                href="/provider/tasks"
+                className="block rounded-2xl bg-green-600 px-5 py-4 text-center font-semibold text-white"
+              >
+                Moje delo
+              </Link>
+
+              <Link
+                href="/tasks"
+                className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center font-semibold text-slate-900"
+              >
+                Poglej odprta opravila
+              </Link>
+            </div>
+          ) : null}
+
+          {existingProfile.status === "rejected" ? (
+            <div className="mt-6 rounded-3xl bg-red-50 p-5 shadow-sm">
+              <p className="font-semibold text-red-800">
+                Tvoja prijava je bila zavrnjena.
+              </p>
+
+              <p className="mt-2 text-sm leading-6 text-red-700">
+                Kasneje lahko dodamo možnost popravka podatkov ali ponovne
+                prijave.
+              </p>
+            </div>
+          ) : null}
         </section>
       </main>
     );

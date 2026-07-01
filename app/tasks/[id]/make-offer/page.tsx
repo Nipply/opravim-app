@@ -121,11 +121,16 @@ if (profileData.role !== "provider") {
     });
 
     if (error) {
-      setErrorMessage("Ponudbe ni bilo mogoče oddati.");
-      setIsSubmitting(false);
-      console.error(error);
-      return;
-    }
+  if (error.code === "23505") {
+    setErrorMessage("Za to opravilo si že oddal ponudbo.");
+  } else {
+    setErrorMessage("Ponudbe ni bilo mogoče oddati.");
+    console.error(error);
+  }
+
+  setIsSubmitting(false);
+  return;
+}
 
     router.push(`/tasks/${task.id}`);
     router.refresh();

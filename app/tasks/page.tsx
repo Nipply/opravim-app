@@ -17,6 +17,7 @@ type Task = {
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [offeredTaskIds, setOfferedTaskIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -73,6 +74,29 @@ export default function TasksPage() {
       }
 
       setTasks((data || []) as Task[]);
+
+      if (profileData.role === "provider") {
+        const { data: providerData, error: providerError } = await supabase
+          .from("provider_profiles")
+          .select("id")
+          .eq("user_id", userData.user.id)
+          .eq("status", "approved")
+          .single();
+
+        if (!providerError && providerData) {
+          const { data: offersData, error: offersError } = await supabase
+            .from("offers")
+            .select("task_id")
+            .eq("provider_id", providerData.id);
+
+          if (offersError) {
+            console.error(offersError);
+          } else {
+            setOfferedTaskIds((offersData || []).map((offer) => offer.task_id));
+          }
+        }
+      }
+
       setIsLoading(false);
     }
 
@@ -140,44 +164,56 @@ export default function TasksPage() {
                 </p>
               </div>
             ) : (
-              tasks.map((task) => (
-                <article
-                  key={task.id}
-                  className="rounded-3xl bg-white p-5 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-lg font-bold text-slate-950">
-                        {task.title}
-                      </h2>
+              tasks.map((task) => {
+                const hasOffered = offeredTaskIds.includes(task.id);
 
-                      <p className="mt-1 text-sm text-slate-600">
-                        {task.location}
-                      </p>
+                return (
+                  <article
+                    key={task.id}
+                    className="rounded-3xl bg-white p-5 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 className="text-lg font-bold text-slate-950">
+                          {task.title}
+                        </h2>
+
+                        <p className="mt-1 text-sm text-slate-600">
+                          {task.location}
+                        </p>
+                      </div>
+
+                      <p className="font-bold text-slate-950">{task.budget}</p>
                     </div>
 
-                    <p className="font-bold text-slate-950">{task.budget}</p>
-                  </div>
+                    <div className="mt-4 space-y-2 text-sm text-slate-600">
+                      <p>🏷️ {task.category}</p>
+                      <p className="line-clamp-2">{task.description}</p>
+                    </div>
 
-                  <div className="mt-4 space-y-2 text-sm text-slate-600">
-                    <p>🏷️ {task.category}</p>
-                    <p className="line-clamp-2">{task.description}</p>
-                  </div>
+                    <div className="mt-5 flex items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-2">
+                        <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                          Odprto
+                        </span>
 
-                  <div className="mt-5 flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                      {task.status}
-                    </span>
+                        {hasOffered ? (
+                          <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+                            Ponudba oddana
+                          </span>
+                        ) : null}
+                      </div>
 
-                    <Link
-                      href={`/tasks/${task.id}`}
-                      className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
-                    >
-                      Preglej
-                    </Link>
-                  </div>
-                </article>
-              ))
+                      <Link
+                        href={`/tasks/${task.id}`}
+                        className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+                      >
+                        Preglej
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })
             )}
           </div>
         ) : null}

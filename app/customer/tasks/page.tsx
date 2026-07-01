@@ -17,13 +17,80 @@ type Task = {
 
 const statusLabels: Record<string, string> = {
   published: "Odprto",
-  assigned: "Izvajalec izbran",
+  assigned: "Čaka plačilo",
   paid: "Plačano",
   in_progress: "V izvajanju",
-  completed: "Označeno kot opravljeno",
-  confirmed: "Potrjeno",
-  reviewed: "Ocenjeno",
+  completed: "Čaka tvojo potrditev",
+  confirmed: "Čaka oceno",
+  reviewed: "Zaključeno",
 };
+
+const taskGroups = [
+  {
+    title: "Odprto",
+    description: "Opravila, kjer še zbiraš ponudbe.",
+    statuses: ["published"],
+  },
+  {
+    title: "Čaka plačilo",
+    description: "Izvajalec je izbran, naslednji korak je plačilo.",
+    statuses: ["assigned"],
+  },
+  {
+    title: "V teku",
+    description: "Opravila, ki so plačana ali se izvajajo.",
+    statuses: ["paid", "in_progress"],
+  },
+  {
+    title: "Čaka tvojo potrditev",
+    description: "Izvajalec je označil delo kot opravljeno.",
+    statuses: ["completed"],
+  },
+  {
+    title: "Čaka oceno",
+    description: "Delo je potrjeno, zdaj lahko oddaš oceno.",
+    statuses: ["confirmed"],
+  },
+  {
+    title: "Zaključeno",
+    description: "Opravljena in ocenjena opravila.",
+    statuses: ["reviewed"],
+  },
+];
+
+function TaskCard({ task }: { task: Task }) {
+  return (
+    <article className="rounded-3xl bg-white p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-bold text-slate-950">{task.title}</h3>
+
+          <p className="mt-1 text-sm text-slate-600">{task.location}</p>
+        </div>
+
+        <p className="font-bold text-slate-950">{task.budget}</p>
+      </div>
+
+      <div className="mt-4 space-y-2 text-sm text-slate-600">
+        <p>🏷️ {task.category}</p>
+        <p className="line-clamp-2">{task.description}</p>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+          {statusLabels[task.status] || task.status}
+        </span>
+
+        <Link
+          href={`/tasks/${task.id}`}
+          className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+        >
+          Preglej
+        </Link>
+      </div>
+    </article>
+  );
+}
 
 export default function CustomerTasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -48,23 +115,23 @@ export default function CustomerTasksPage() {
       setIsLoggedIn(true);
 
       const { data: profileData, error: profileError } = await supabase
-  .from("profiles")
-  .select("role")
-  .eq("id", userData.user.id)
-  .single();
+        .from("profiles")
+        .select("role")
+        .eq("id", userData.user.id)
+        .single();
 
-if (profileError || !profileData) {
-  setErrorMessage("Tvoj profil ni bil najden.");
-  setIsLoading(false);
-  return;
-}
+      if (profileError || !profileData) {
+        setErrorMessage("Tvoj profil ni bil najden.");
+        setIsLoading(false);
+        return;
+      }
 
-setUserRole(profileData.role);
+      setUserRole(profileData.role);
 
-if (profileData.role !== "customer") {
-  setIsLoading(false);
-  return;
-}
+      if (profileData.role !== "customer") {
+        setIsLoading(false);
+        return;
+      }
 
       const { data, error } = await supabase
         .from("tasks")
@@ -101,7 +168,7 @@ if (profileData.role !== "customer") {
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            Tukaj vidiš opravila, ki si jih objavil s prijavljenim računom.
+            Tukaj vidiš svoja opravila razdeljena po trenutnem stanju.
           </p>
         </div>
 
@@ -119,27 +186,31 @@ if (profileData.role !== "customer") {
             </Link>
           </div>
         ) : null}
-             {isLoggedIn && userRole && userRole !== "customer" && !isLoading ? (
-  <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-    <p className="text-sm font-semibold text-red-600">Dostop zavrnjen</p>
 
-    <h2 className="mt-2 text-2xl font-bold text-slate-950">
-      Ta pogled je namenjen strankam.
-    </h2>
+        {isLoggedIn && userRole && userRole !== "customer" && !isLoading ? (
+          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="text-sm font-semibold text-red-600">
+              Dostop zavrnjen
+            </p>
 
-    <p className="mt-3 text-sm leading-6 text-slate-600">
-      Prijavljen si z drugo vlogo, zato ne moreš dostopati do strani
-      “Moja opravila”.
-    </p>
+            <h2 className="mt-2 text-2xl font-bold text-slate-950">
+              Ta pogled je namenjen strankam.
+            </h2>
 
-    <Link
-      href="/"
-      className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
-    >
-      Nazaj na moj pogled
-    </Link>
-  </div>
-) : null}
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Prijavljen si z drugo vlogo, zato ne moreš dostopati do strani
+              “Moja opravila”.
+            </p>
+
+            <Link
+              href="/"
+              className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+            >
+              Nazaj na moj pogled
+            </Link>
+          </div>
+        ) : null}
+
         {isLoading ? (
           <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
             <p className="font-semibold text-slate-950">Nalagam opravila...</p>
@@ -153,7 +224,7 @@ if (profileData.role !== "customer") {
         ) : null}
 
         {isLoggedIn && userRole === "customer" && !isLoading ? (
-          <div className="mt-8 space-y-4">
+          <div className="mt-8">
             {tasks.length === 0 ? (
               <div className="rounded-3xl bg-white p-5 shadow-sm">
                 <p className="font-semibold text-slate-950">
@@ -172,44 +243,47 @@ if (profileData.role !== "customer") {
                 </Link>
               </div>
             ) : (
-              tasks.map((task) => (
-                <article
-                  key={task.id}
-                  className="rounded-3xl bg-white p-5 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-lg font-bold text-slate-950">
-                        {task.title}
-                      </h2>
+              <div className="space-y-8">
+                {taskGroups.map((group) => {
+                  const groupTasks = tasks.filter((task) =>
+                    group.statuses.includes(task.status)
+                  );
 
-                      <p className="mt-1 text-sm text-slate-600">
-                        {task.location}
-                      </p>
-                    </div>
+                  return (
+                    <section key={group.title}>
+                      <div className="mb-3 flex items-end justify-between gap-4">
+                        <div>
+                          <h2 className="text-xl font-bold text-slate-950">
+                            {group.title}
+                          </h2>
 
-                    <p className="font-bold text-slate-950">{task.budget}</p>
-                  </div>
+                          <p className="mt-1 text-sm leading-6 text-slate-600">
+                            {group.description}
+                          </p>
+                        </div>
 
-                  <div className="mt-4 space-y-2 text-sm text-slate-600">
-                    <p>🏷️ {task.category}</p>
-                    <p className="line-clamp-2">{task.description}</p>
-                  </div>
+                        <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600 shadow-sm">
+                          {groupTasks.length}
+                        </span>
+                      </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                      {statusLabels[task.status] || task.status}
-                    </span>
-
-                    <Link
-                      href={`/tasks/${task.id}`}
-                      className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
-                    >
-                      Preglej
-                    </Link>
-                  </div>
-                </article>
-              ))
+                      {groupTasks.length === 0 ? (
+                        <div className="rounded-3xl border border-dashed border-slate-200 bg-white/70 p-5">
+                          <p className="text-sm font-medium text-slate-500">
+                            Trenutno ni opravil v tej skupini.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {groupTasks.map((task) => (
+                            <TaskCard key={task.id} task={task} />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
             )}
           </div>
         ) : null}

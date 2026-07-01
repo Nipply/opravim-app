@@ -4,6 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 
+type Task = {
+  id: string;
+  title: string;
+  location: string;
+  budget: string;
+  status: string;
+};
+
 type Offer = {
   id: string;
   task_id: string;
@@ -12,22 +20,7 @@ type Offer = {
   message: string;
   status: string;
   created_at: string;
-  tasks:
-    | {
-        id: string;
-        title: string;
-        location: string;
-        budget: string;
-        status: string;
-      }
-    | {
-        id: string;
-        title: string;
-        location: string;
-        budget: string;
-        status: string;
-      }[]
-    | null;
+  tasks: Task | Task[] | null;
 };
 
 type ProviderProfile = {
@@ -35,6 +28,67 @@ type ProviderProfile = {
   company_name: string;
   status: string;
 };
+
+const offerStatusLabels: Record<string, string> = {
+  pending: "Čaka",
+  accepted: "Sprejeta",
+  rejected: "Zavrnjena",
+};
+
+const taskStatusLabels: Record<string, string> = {
+  published: "Odprto",
+  assigned: "Čaka plačilo",
+  paid: "Plačano",
+  in_progress: "V izvajanju",
+  completed: "Čaka potrditev stranke",
+  confirmed: "Potrjeno",
+  reviewed: "Zaključeno",
+};
+
+const providerGroups = [
+  {
+    title: "Oddane ponudbe",
+    description: "Ponudbe, ki še čakajo odločitev stranke.",
+    match: (offer: Offer, task: Task | null) =>
+      offer.status === "pending" && task?.status === "published",
+  },
+  {
+    title: "Izbrano — čaka plačilo",
+    description: "Stranka je sprejela tvojo ponudbo, zdaj čaka plačilo.",
+    match: (offer: Offer, task: Task | null) =>
+      offer.status === "accepted" && task?.status === "assigned",
+  },
+  {
+    title: "Plačano",
+    description: "Plačilo je potrjeno, lahko začneš delo.",
+    match: (offer: Offer, task: Task | null) =>
+      offer.status === "accepted" && task?.status === "paid",
+  },
+  {
+    title: "V izvajanju",
+    description: "Delo je trenutno v teku.",
+    match: (offer: Offer, task: Task | null) =>
+      offer.status === "accepted" && task?.status === "in_progress",
+  },
+  {
+    title: "Čaka potrditev stranke",
+    description: "Delo si označil kot opravljeno, stranka ga mora potrditi.",
+    match: (offer: Offer, task: Task | null) =>
+      offer.status === "accepted" && task?.status === "completed",
+  },
+  {
+    title: "Zaključeno",
+    description: "Zaključena, potrjena ali ocenjena dela.",
+    match: (offer: Offer, task: Task | null) =>
+      offer.status === "accepted" &&
+      (task?.status === "confirmed" || task?.status === "reviewed"),
+  },
+  {
+    title: "Neizbrane ponudbe",
+    description: "Ponudbe, ki jih stranka ni izbrala.",
+    match: (offer: Offer) => offer.status === "rejected",
+  },
+];
 
 function getOfferTask(offer: Offer) {
   if (Array.isArray(offer.tasks)) {
@@ -44,11 +98,54 @@ function getOfferTask(offer: Offer) {
   return offer.tasks;
 }
 
-const offerStatusLabels: Record<string, string> = {
-  pending: "Čaka",
-  accepted: "Sprejeta",
-  rejected: "Zavrnjena",
-};
+function OfferCard({ offer }: { offer: Offer }) {
+  const task = getOfferTask(offer);
+
+  return (
+    <article className="rounded-3xl bg-white p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-bold text-slate-950">
+            {task?.title || "Opravilo"}
+          </h3>
+
+          <p className="mt-1 text-sm text-slate-600">
+            📍 {task?.location || "Lokacija ni znana"}
+          </p>
+        </div>
+
+        <p className="font-bold text-slate-950">{offer.price}</p>
+      </div>
+
+      <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+        {offer.message}
+      </p>
+
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="space-y-2">
+          <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            Ponudba: {offerStatusLabels[offer.status] || offer.status}
+          </span>
+
+          {task ? (
+            <span className="ml-2 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+              Task: {taskStatusLabels[task.status] || task.status}
+            </span>
+          ) : null}
+        </div>
+
+        {task ? (
+          <Link
+            href={`/tasks/${task.id}`}
+            className="rounded-2xl bg-green-600 px-4 py-3 text-sm font-semibold text-white"
+          >
+            Preglej
+          </Link>
+        ) : null}
+      </div>
+    </article>
+  );
+}
 
 export default function ProviderTasksPage() {
   const [provider, setProvider] = useState<ProviderProfile | null>(null);
@@ -137,19 +234,18 @@ export default function ProviderTasksPage() {
           <p className="text-sm font-semibold text-green-600">Izvajalec</p>
 
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
-            Moje ponudbe
+            Moje delo
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            Tukaj vidiš ponudbe, ki si jih oddal s svojim odobrenim izvajalskim
-            profilom.
+            Tukaj vidiš svoje ponudbe in dela razdeljena po trenutnem stanju.
           </p>
         </div>
 
         {!isLoggedIn && !isLoading ? (
           <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
             <p className="font-semibold text-slate-950">
-              Za ogled svojih ponudb se moraš prijaviti.
+              Za ogled svojega dela se moraš prijaviti.
             </p>
 
             <Link
@@ -190,7 +286,7 @@ export default function ProviderTasksPage() {
         ) : null}
 
         {provider && !isLoading ? (
-          <div className="mt-8 space-y-4">
+          <div className="mt-8">
             {offers.length === 0 ? (
               <div className="rounded-3xl bg-white p-5 shadow-sm">
                 <p className="font-semibold text-slate-950">
@@ -209,58 +305,47 @@ export default function ProviderTasksPage() {
                 </Link>
               </div>
             ) : (
-              offers.map((offer) => {
-                const task = getOfferTask(offer);
+              <div className="space-y-8">
+                {providerGroups.map((group) => {
+                  const groupOffers = offers.filter((offer) =>
+                    group.match(offer, getOfferTask(offer))
+                  );
 
-                return (
-                  <article
-                    key={offer.id}
-                    className="rounded-3xl bg-white p-5 shadow-sm"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-lg font-bold text-slate-950">
-                          {task?.title || "Opravilo"}
-                        </h2>
+                  return (
+                    <section key={group.title}>
+                      <div className="mb-3 flex items-end justify-between gap-4">
+                        <div>
+                          <h2 className="text-xl font-bold text-slate-950">
+                            {group.title}
+                          </h2>
 
-                        <p className="mt-1 text-sm text-slate-600">
-                          📍 {task?.location || "Lokacija ni znana"}
-                        </p>
-                      </div>
+                          <p className="mt-1 text-sm leading-6 text-slate-600">
+                            {group.description}
+                          </p>
+                        </div>
 
-                      <p className="font-bold text-slate-950">{offer.price}</p>
-                    </div>
-
-                    <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-                      {offer.message}
-                    </p>
-
-                    <div className="mt-5 flex items-center justify-between gap-3">
-                      <div className="space-y-2">
-                        <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                          Ponudba:{" "}
-                          {offerStatusLabels[offer.status] || offer.status}
+                        <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600 shadow-sm">
+                          {groupOffers.length}
                         </span>
-
-                        {task ? (
-                          <span className="ml-2 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                            Task: {task.status}
-                          </span>
-                        ) : null}
                       </div>
 
-                      {task ? (
-                        <Link
-                          href={`/tasks/${task.id}`}
-                          className="rounded-2xl bg-green-600 px-4 py-3 text-sm font-semibold text-white"
-                        >
-                          Preglej
-                        </Link>
-                      ) : null}
-                    </div>
-                  </article>
-                );
-              })
+                      {groupOffers.length === 0 ? (
+                        <div className="rounded-3xl border border-dashed border-slate-200 bg-white/70 p-5">
+                          <p className="text-sm font-medium text-slate-500">
+                            Trenutno ni ponudb v tej skupini.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {groupOffers.map((offer) => (
+                            <OfferCard key={offer.id} offer={offer} />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
             )}
           </div>
         ) : null}

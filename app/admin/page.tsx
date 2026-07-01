@@ -61,6 +61,7 @@ const taskStatusLabels: Record<string, string> = {
   completed: "Čaka potrditev",
   confirmed: "Čaka oceno",
   reviewed: "Zaključeno",
+  cancelled: "Preklicano",
 };
 
 const offerStatusLabels: Record<string, string> = {
@@ -77,6 +78,7 @@ const taskStatusGroups = [
   "completed",
   "confirmed",
   "reviewed",
+  "cancelled",
 ];
 
 const offerStatusGroups = ["pending", "accepted", "rejected"];

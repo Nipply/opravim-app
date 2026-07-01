@@ -61,6 +61,7 @@ export default function TaskPage() {
   const [userRole, setUserRole] = useState<UserRole>("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     async function loadTask() {
@@ -117,7 +118,9 @@ export default function TaskPage() {
         .order("created_at", { ascending: false });
 
       if (offersError) {
-        setErrorMessage("Opravilo je bilo najdeno, ponudb pa ni bilo mogoče naložiti.");
+        setErrorMessage(
+          "Opravilo je bilo najdeno, ponudb pa ni bilo mogoče naložiti."
+        );
         console.error(offersError);
         setTask(taskData as Task);
         setOffers([]);
@@ -181,22 +184,23 @@ export default function TaskPage() {
   const isProvider = userRole === "provider";
 
   const acceptedOffer = offers.find((offer) => offer.status === "accepted");
-const acceptedProvider = acceptedOffer ? getOfferProvider(acceptedOffer) : null;
-const isAcceptedProvider =
-  acceptedProvider?.user_id !== null &&
-  acceptedProvider?.user_id === currentUserId;
+  const acceptedProvider = acceptedOffer ? getOfferProvider(acceptedOffer) : null;
 
-const hasCurrentProviderOffer = offers.some((offer) => {
-  const provider = getOfferProvider(offer);
+  const isAcceptedProvider =
+    acceptedProvider?.user_id !== null &&
+    acceptedProvider?.user_id === currentUserId;
 
-  return provider?.user_id === currentUserId;
-});
+  const hasCurrentProviderOffer = offers.some((offer) => {
+    const provider = getOfferProvider(offer);
 
-const canMakeOffer =
-  isProvider &&
-  task.status === "published" &&
-  !isCustomerOwner &&
-  !hasCurrentProviderOffer;
+    return provider?.user_id === currentUserId;
+  });
+
+  const canMakeOffer =
+    isProvider &&
+    task.status === "published" &&
+    !isCustomerOwner &&
+    !hasCurrentProviderOffer;
 
   const canAcceptOffers =
     (isCustomerOwner || isAdmin) && task.status === "published";
@@ -213,6 +217,43 @@ const canMakeOffer =
 
   const canReview =
     (isCustomerOwner || isAdmin) && task.status === "confirmed";
+
+  const canCancelTask = isCustomerOwner && task.status === "published";
+
+  async function cancelTask() {
+    if (!task) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Ali res želiš preklicati to opravilo? Po preklicu ga ne bo mogoče več odpreti za ponudbe."
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setIsCancelling(true);
+    setErrorMessage("");
+
+    const { error } = await supabase.rpc("cancel_own_published_task", {
+      task_id: task.id,
+    });
+
+    if (error) {
+      setErrorMessage("Opravila ni bilo mogoče preklicati.");
+      setIsCancelling(false);
+      console.error(error);
+      return;
+    }
+
+    setTask({
+      ...task,
+      status: "cancelled",
+    });
+
+    setIsCancelling(false);
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
@@ -257,11 +298,22 @@ const canMakeOffer =
             </p>
           </div>
 
+          {canMakeOffer ? (
+            <div className="mt-6">
+              <Link
+                href={`/tasks/${task.id}/make-offer`}
+                className="block w-full rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+              >
+                Oddaj ponudbo
+              </Link>
+            </div>
+          ) : null}
+
           {isProvider && hasCurrentProviderOffer && task.status === "published" ? (
-  <div className="mt-6 rounded-2xl bg-green-50 p-4 text-sm font-semibold text-green-700">
-    Za to opravilo si že oddal ponudbo.
-  </div>
-) : null}
+            <div className="mt-6 rounded-2xl bg-green-50 p-4 text-sm font-semibold text-green-700">
+              Za to opravilo si že oddal ponudbo.
+            </div>
+          ) : null}
 
           {!canMakeOffer && task.status === "published" && isCustomer ? (
             <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">
@@ -270,11 +322,28 @@ const canMakeOffer =
             </div>
           ) : null}
 
-          {task.status !== "published" ? (
+          {task.status !== "published" && task.status !== "cancelled" ? (
             <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">
               Ponudb za to opravilo ni več mogoče oddati, ker opravilo ni več
               odprto.
             </div>
+          ) : null}
+
+          {task.status === "cancelled" ? (
+            <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">
+              To opravilo je bilo preklicano.
+            </div>
+          ) : null}
+
+          {canCancelTask ? (
+            <button
+              type="button"
+              onClick={cancelTask}
+              disabled={isCancelling}
+              className="mt-4 w-full rounded-2xl border border-red-200 bg-white px-5 py-4 text-center text-base font-semibold text-red-600 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+            >
+              {isCancelling ? "Preklicujem..." : "Prekliči opravilo"}
+            </button>
           ) : null}
 
           {canProviderMoveWorkForward || canCustomerConfirmWork ? (

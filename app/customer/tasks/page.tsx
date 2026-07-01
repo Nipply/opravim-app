@@ -23,6 +23,7 @@ const statusLabels: Record<string, string> = {
   completed: "Čaka tvojo potrditev",
   confirmed: "Čaka oceno",
   reviewed: "Zaključeno",
+  cancelled: "Preklicano",
 };
 
 const taskGroups = [
@@ -56,6 +57,11 @@ const taskGroups = [
     description: "Opravljena in ocenjena opravila.",
     statuses: ["reviewed"],
   },
+  {
+  title: "Preklicano",
+  description: "Opravila, ki si jih preklical.",
+  statuses: ["cancelled"],
+},
 ];
 
 function TaskCard({ task }: { task: Task }) {

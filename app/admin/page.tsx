@@ -47,14 +47,20 @@ type UserProfile = {
   role: UserRole;
 };
 
+const providerStatusLabels: Record<string, string> = {
+  pending: "Čaka pregled",
+  approved: "Odobren",
+  rejected: "Zavrnjen",
+};
+
 const taskStatusLabels: Record<string, string> = {
   published: "Odprto",
-  assigned: "Izvajalec izbran",
+  assigned: "Čaka plačilo",
   paid: "Plačano",
   in_progress: "V izvajanju",
-  completed: "Označeno kot opravljeno",
-  confirmed: "Potrjeno",
-  reviewed: "Ocenjeno",
+  completed: "Čaka potrditev",
+  confirmed: "Čaka oceno",
+  reviewed: "Zaključeno",
 };
 
 const offerStatusLabels: Record<string, string> = {
@@ -63,11 +69,61 @@ const offerStatusLabels: Record<string, string> = {
   rejected: "Zavrnjena",
 };
 
+const taskStatusGroups = [
+  "published",
+  "assigned",
+  "paid",
+  "in_progress",
+  "completed",
+  "confirmed",
+  "reviewed",
+];
+
+const offerStatusGroups = ["pending", "accepted", "rejected"];
+
+const providerStatusGroups = ["pending", "approved", "rejected"];
+
 function countByStatus(items: { status: string }[]) {
   return items.reduce<Record<string, number>>((counts, item) => {
     counts[item.status] = (counts[item.status] || 0) + 1;
     return counts;
   }, {});
+}
+
+function StatCard({
+  value,
+  label,
+}: {
+  value: number;
+  label: string;
+}) {
+  return (
+    <div className="rounded-3xl bg-white p-4 shadow-sm">
+      <p className="text-2xl font-bold text-slate-950">{value}</p>
+      <p className="mt-1 text-sm text-slate-600">{label}</p>
+    </div>
+  );
+}
+
+function StatusRow({
+  label,
+  status,
+  count,
+}: {
+  label: string;
+  status: string;
+  count: number;
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-3">
+      <div>
+        <p className="font-semibold text-slate-950">{label}</p>
+        <p className="text-xs text-slate-500">{status}</p>
+      </div>
+
+      <p className="text-lg font-bold text-slate-950">{count}</p>
+    </div>
+  );
 }
 
 export default function AdminPage() {
@@ -114,12 +170,10 @@ export default function AdminPage() {
         return;
       }
 
-      const { data: pendingProvidersData, error: providersError } =
-        await supabase
-          .from("provider_profiles")
-          .select("*")
-          .eq("status", "pending")
-          .order("created_at", { ascending: false });
+      const { data: providersData, error: providersError } = await supabase
+        .from("provider_profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
 
       const { data: tasksData, error: tasksError } = await supabase
         .from("tasks")
@@ -137,7 +191,7 @@ export default function AdminPage() {
         return;
       }
 
-      setProviders((pendingProvidersData || []) as ProviderProfile[]);
+      setProviders((providersData || []) as ProviderProfile[]);
       setTasks((tasksData || []) as Task[]);
       setOffers((offersData || []) as Offer[]);
       setIsLoading(false);
@@ -146,6 +200,11 @@ export default function AdminPage() {
     loadAdminData();
   }, []);
 
+  const pendingProviders = providers.filter(
+    (provider) => provider.status === "pending"
+  );
+
+  const providerStatusCounts = countByStatus(providers);
   const taskStatusCounts = countByStatus(tasks);
   const offerStatusCounts = countByStatus(offers);
 
@@ -159,6 +218,9 @@ export default function AdminPage() {
       "confirmed",
     ].includes(task.status)
   );
+
+  const latestTasks = tasks.slice(0, 5);
+  const latestOffers = offers.slice(0, 5);
 
   if (isLoading) {
     return (
@@ -259,88 +321,22 @@ export default function AdminPage() {
         ) : null}
 
         <div className="mt-8 grid grid-cols-2 gap-3">
-          <div className="rounded-3xl bg-white p-4 shadow-sm">
-            <p className="text-2xl font-bold text-slate-950">
-              {providers.length}
-            </p>
-            <p className="mt-1 text-sm text-slate-600">Čakajoči izvajalci</p>
-          </div>
-
-          <div className="rounded-3xl bg-white p-4 shadow-sm">
-            <p className="text-2xl font-bold text-slate-950">{tasks.length}</p>
-            <p className="mt-1 text-sm text-slate-600">Vsa opravila</p>
-          </div>
-
-          <div className="rounded-3xl bg-white p-4 shadow-sm">
-            <p className="text-2xl font-bold text-slate-950">{offers.length}</p>
-            <p className="mt-1 text-sm text-slate-600">Vse ponudbe</p>
-          </div>
-
-          <div className="rounded-3xl bg-white p-4 shadow-sm">
-            <p className="text-2xl font-bold text-slate-950">
-              {activeTasks.length}
-            </p>
-            <p className="mt-1 text-sm text-slate-600">Aktivna opravila</p>
-          </div>
-        </div>
-
-        <div className="mt-8 rounded-3xl bg-white p-5 shadow-sm">
-          <p className="text-sm font-semibold text-purple-600">Statusi</p>
-
-          <h2 className="mt-1 text-xl font-bold text-slate-950">
-            Opravila po statusih
-          </h2>
-
-          <div className="mt-4 space-y-3">
-            {Object.entries(taskStatusLabels).map(([status, label]) => (
-              <div
-                key={status}
-                className="flex items-center justify-between rounded-2xl bg-slate-50 p-3"
-              >
-                <div>
-                  <p className="font-semibold text-slate-950">{label}</p>
-                  <p className="text-xs text-slate-500">{status}</p>
-                </div>
-
-                <p className="text-lg font-bold text-slate-950">
-                  {taskStatusCounts[status] || 0}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-          <p className="text-sm font-semibold text-purple-600">Ponudbe</p>
-
-          <h2 className="mt-1 text-xl font-bold text-slate-950">
-            Ponudbe po statusih
-          </h2>
-
-          <div className="mt-4 space-y-3">
-            {Object.entries(offerStatusLabels).map(([status, label]) => (
-              <div
-                key={status}
-                className="flex items-center justify-between rounded-2xl bg-slate-50 p-3"
-              >
-                <div>
-                  <p className="font-semibold text-slate-950">{label}</p>
-                  <p className="text-xs text-slate-500">{status}</p>
-                </div>
-
-                <p className="text-lg font-bold text-slate-950">
-                  {offerStatusCounts[status] || 0}
-                </p>
-              </div>
-            ))}
-          </div>
+          <StatCard
+            value={pendingProviders.length}
+            label="Čakajoči izvajalci"
+          />
+          <StatCard value={providers.length} label="Vsi izvajalci" />
+          <StatCard value={tasks.length} label="Vsa opravila" />
+          <StatCard value={activeTasks.length} label="Aktivna opravila" />
+          <StatCard value={offers.length} label="Vse ponudbe" />
+          <StatCard value={taskStatusCounts.reviewed || 0} label="Zaključeno" />
         </div>
 
         <div className="mt-8">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-purple-600">
-                Preverjanje
+                Najprej preveri
               </p>
 
               <h2 className="mt-1 text-xl font-bold text-slate-950">
@@ -349,12 +345,12 @@ export default function AdminPage() {
             </div>
 
             <p className="text-sm font-semibold text-slate-500">
-              {providers.length}
+              {pendingProviders.length}
             </p>
           </div>
 
           <div className="mt-4 space-y-4">
-            {providers.length === 0 ? (
+            {pendingProviders.length === 0 ? (
               <div className="rounded-3xl bg-white p-5 shadow-sm">
                 <p className="font-semibold text-slate-950">
                   Ni čakajočih izvajalcev.
@@ -365,7 +361,7 @@ export default function AdminPage() {
                 </p>
               </div>
             ) : (
-              providers.map((provider) => (
+              pendingProviders.map((provider) => (
                 <article
                   key={provider.id}
                   className="rounded-3xl bg-white p-5 shadow-sm"
@@ -400,12 +396,69 @@ export default function AdminPage() {
                   </div>
 
                   <ProviderAdminActions
-  providerId={provider.id}
-  userId={provider.user_id}
-/>
+                    providerId={provider.id}
+                    userId={provider.user_id}
+                  />
                 </article>
               ))
             )}
+          </div>
+        </div>
+
+        <div className="mt-8 rounded-3xl bg-white p-5 shadow-sm">
+          <p className="text-sm font-semibold text-purple-600">Izvajalci</p>
+
+          <h2 className="mt-1 text-xl font-bold text-slate-950">
+            Izvajalci po statusih
+          </h2>
+
+          <div className="mt-4 space-y-3">
+            {providerStatusGroups.map((status) => (
+              <StatusRow
+                key={status}
+                status={status}
+                label={providerStatusLabels[status] || status}
+                count={providerStatusCounts[status] || 0}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+          <p className="text-sm font-semibold text-purple-600">Opravila</p>
+
+          <h2 className="mt-1 text-xl font-bold text-slate-950">
+            Opravila po statusih
+          </h2>
+
+          <div className="mt-4 space-y-3">
+            {taskStatusGroups.map((status) => (
+              <StatusRow
+                key={status}
+                status={status}
+                label={taskStatusLabels[status] || status}
+                count={taskStatusCounts[status] || 0}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+          <p className="text-sm font-semibold text-purple-600">Ponudbe</p>
+
+          <h2 className="mt-1 text-xl font-bold text-slate-950">
+            Ponudbe po statusih
+          </h2>
+
+          <div className="mt-4 space-y-3">
+            {offerStatusGroups.map((status) => (
+              <StatusRow
+                key={status}
+                status={status}
+                label={offerStatusLabels[status] || status}
+                count={offerStatusCounts[status] || 0}
+              />
+            ))}
           </div>
         </div>
 
@@ -419,14 +472,14 @@ export default function AdminPage() {
           </div>
 
           <div className="mt-4 space-y-4">
-            {tasks.length === 0 ? (
+            {latestTasks.length === 0 ? (
               <div className="rounded-3xl bg-white p-5 shadow-sm">
                 <p className="font-semibold text-slate-950">
                   Ni objavljenih opravil.
                 </p>
               </div>
             ) : (
-              tasks.slice(0, 5).map((task) => (
+              latestTasks.map((task) => (
                 <article
                   key={task.id}
                   className="rounded-3xl bg-white p-5 shadow-sm"
@@ -455,6 +508,60 @@ export default function AdminPage() {
                       Preglej
                     </Link>
                   </div>
+                </article>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="mt-8">
+          <div>
+            <p className="text-sm font-semibold text-purple-600">Ponudbe</p>
+
+            <h2 className="mt-1 text-xl font-bold text-slate-950">
+              Zadnje ponudbe
+            </h2>
+          </div>
+
+          <div className="mt-4 space-y-4">
+            {latestOffers.length === 0 ? (
+              <div className="rounded-3xl bg-white p-5 shadow-sm">
+                <p className="font-semibold text-slate-950">
+                  Ni oddanih ponudb.
+                </p>
+              </div>
+            ) : (
+              latestOffers.map((offer) => (
+                <article
+                  key={offer.id}
+                  className="rounded-3xl bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold text-slate-950">
+                        Ponudba {offer.price}
+                      </h3>
+
+                      <p className="mt-1 break-all text-xs text-slate-500">
+                        Task: {offer.task_id}
+                      </p>
+                    </div>
+
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                      {offerStatusLabels[offer.status] || offer.status}
+                    </span>
+                  </div>
+
+                  <p className="mt-4 line-clamp-2 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                    {offer.message}
+                  </p>
+
+                  <Link
+                    href={`/tasks/${offer.task_id}`}
+                    className="mt-4 inline-block text-sm font-semibold text-blue-600"
+                  >
+                    Preglej opravilo
+                  </Link>
                 </article>
               ))
             )}

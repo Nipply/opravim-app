@@ -14,6 +14,7 @@ type Task = {
   status: string;
   created_at: string;
   customer_id: string | null;
+  preferred_time: string | null;
 };
 
 export default function TasksPage() {
@@ -188,9 +189,12 @@ const { data, error } = await tasksQuery;
                         <p className="mt-1 text-sm text-slate-600">
                           {task.location}
                         </p>
+                        <p className="mt-2 text-sm text-slate-600">
+  📅 {task.preferred_time || "Termin po dogovoru"}
+</p>
                       </div>
 
-                      <p className="font-bold text-slate-950">{task.budget}</p>
+                      <p className="font-bold text-slate-950">{task.budget} €</p>
                     </div>
 
                     <div className="mt-4 space-y-2 text-sm text-slate-600">

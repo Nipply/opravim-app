@@ -14,6 +14,7 @@ type Task = {
   category: string;
   location: string;
   budget: string;
+  preferred_time: string | null;
   status: string;
   created_at: string;
   customer_id: string | null;
@@ -270,15 +271,15 @@ export default function TaskPage() {
           </h1>
 
           <p className="mt-3 text-lg font-semibold text-slate-900">
-            {task.budget}
-          </p>
+  {task.budget} €
+</p>
 
           <div className="mt-5 space-y-3 text-sm text-slate-600">
-            <p>📍 {task.location}</p>
-            <p>📅 Termin po dogovoru</p>
-            <p>🏷️ {task.category}</p>
-            <p>📌 Status: {task.status}</p>
-          </div>
+  <p>📍 {task.location}</p>
+  <p>📅 {task.preferred_time || "Termin po dogovoru"}</p>
+  <p>🏷️ {task.category}</p>
+  <p>📌 Status: {task.status}</p>
+</div>
 
           <div className="mt-6 border-t border-slate-100 pt-6">
             <h2 className="font-semibold text-slate-950">Opis opravila</h2>

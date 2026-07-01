@@ -13,6 +13,7 @@ type Task = {
   budget: string;
   status: string;
   created_at: string;
+  preferred_time: string | null;
 };
 
 const statusLabels: Record<string, string> = {
@@ -72,9 +73,12 @@ function TaskCard({ task }: { task: Task }) {
           <h3 className="text-lg font-bold text-slate-950">{task.title}</h3>
 
           <p className="mt-1 text-sm text-slate-600">{task.location}</p>
+          <p className="mt-2 text-sm text-slate-600">
+  📅 {task.preferred_time || "Termin po dogovoru"}
+</p>
         </div>
 
-        <p className="font-bold text-slate-950">{task.budget}</p>
+        <p className="font-bold text-slate-950">{task.budget} €</p>
       </div>
 
       <div className="mt-4 space-y-2 text-sm text-slate-600">

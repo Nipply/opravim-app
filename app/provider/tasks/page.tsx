@@ -10,6 +10,7 @@ type Task = {
   location: string;
   budget: string;
   status: string;
+  preferred_time: string | null;
 };
 
 type Offer = {
@@ -43,6 +44,7 @@ const taskStatusLabels: Record<string, string> = {
   completed: "Čaka potrditev stranke",
   confirmed: "Potrjeno",
   reviewed: "Zaključeno",
+  cancelled: "Preklicano",
 };
 
 const providerGroups = [
@@ -84,6 +86,11 @@ const providerGroups = [
       (task?.status === "confirmed" || task?.status === "reviewed"),
   },
   {
+    title: "Preklicano",
+    description: "Opravila, ki jih je stranka preklicala.",
+    match: (_offer: Offer, task: Task | null) => task?.status === "cancelled",
+  },
+  {
     title: "Neizbrane ponudbe",
     description: "Ponudbe, ki jih stranka ni izbrala.",
     match: (offer: Offer) => offer.status === "rejected",
@@ -109,12 +116,15 @@ function OfferCard({ offer }: { offer: Offer }) {
             {task?.title || "Opravilo"}
           </h3>
 
-          <p className="mt-1 text-sm text-slate-600">
-            📍 {task?.location || "Lokacija ni znana"}
-          </p>
+          <div className="mt-2 space-y-2 text-sm text-slate-600">
+            <p>📍 {task?.location || "Lokacija ni znana"}</p>
+            <p>📅 {task?.preferred_time || "Termin po dogovoru"}</p>
+          </div>
         </div>
 
-        <p className="font-bold text-slate-950">{offer.price}</p>
+        <p className="font-bold text-slate-950">
+          {task?.budget ? `${task.budget} €` : offer.price}
+        </p>
       </div>
 
       <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
@@ -202,7 +212,8 @@ export default function ProviderTasksPage() {
             title,
             location,
             budget,
-            status
+            status,
+            preferred_time
           )
         `
         )

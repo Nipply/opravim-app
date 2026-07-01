@@ -52,6 +52,12 @@ export default function ProviderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const [isEditingPublicProfile, setIsEditingPublicProfile] = useState(false);
+  const [editCategories, setEditCategories] = useState<string[]>([]);
+  const [editServiceArea, setEditServiceArea] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [isSavingPublicProfile, setIsSavingPublicProfile] = useState(false);
+
   useEffect(() => {
     async function loadProviderProfile() {
       setIsLoading(true);
@@ -80,8 +86,22 @@ export default function ProviderPage() {
         return;
       }
 
-      setExistingProfile((data || null) as ProviderProfile | null);
-      setIsLoading(false);
+      const providerProfile = (data || null) as ProviderProfile | null;
+
+setExistingProfile(providerProfile);
+
+if (providerProfile) {
+  setEditCategories(
+    providerProfile.categories
+      .split(",")
+      .map((category) => category.trim())
+      .filter(Boolean)
+  );
+  setEditServiceArea(providerProfile.service_area);
+  setEditDescription(providerProfile.description);
+}
+
+setIsLoading(false);
     }
 
     loadProviderProfile();
@@ -96,6 +116,72 @@ export default function ProviderPage() {
       return [...currentCategories, category];
     });
   }
+
+  function toggleEditCategory(category: string) {
+  setEditCategories((currentCategories) => {
+    if (currentCategories.includes(category)) {
+      return currentCategories.filter((item) => item !== category);
+    }
+
+    return [...currentCategories, category];
+  });
+}
+
+function cancelPublicProfileEdit() {
+  if (!existingProfile) {
+    return;
+  }
+
+  setEditCategories(
+    existingProfile.categories
+      .split(",")
+      .map((category) => category.trim())
+      .filter(Boolean)
+  );
+  setEditServiceArea(existingProfile.service_area);
+  setEditDescription(existingProfile.description);
+  setIsEditingPublicProfile(false);
+  setErrorMessage("");
+}
+
+async function savePublicProfile() {
+  if (!existingProfile) {
+    return;
+  }
+
+  if (editCategories.length === 0) {
+    setErrorMessage("Izberi vsaj eno kategorijo dela.");
+    return;
+  }
+
+  setIsSavingPublicProfile(true);
+  setErrorMessage("");
+
+  const newCategories = editCategories.join(", ");
+
+  const { error } = await supabase.rpc("update_own_provider_public_profile", {
+    new_categories: newCategories,
+    new_service_area: editServiceArea,
+    new_description: editDescription,
+  });
+
+  if (error) {
+    setErrorMessage("Javnega profila ni bilo mogoče posodobiti.");
+    setIsSavingPublicProfile(false);
+    console.error(error);
+    return;
+  }
+
+  setExistingProfile({
+    ...existingProfile,
+    categories: newCategories,
+    service_area: editServiceArea,
+    description: editDescription,
+  });
+
+  setIsEditingPublicProfile(false);
+  setIsSavingPublicProfile(false);
+}
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -304,6 +390,114 @@ export default function ProviderPage() {
                 <p className="font-semibold text-green-800">
                   Tvoj profil je odobren.
                 </p>
+
+                {existingProfile.status === "approved" ? (
+  <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <p className="text-sm font-semibold text-blue-600">
+          Javni podatki
+        </p>
+
+        <h3 className="mt-1 text-xl font-bold text-slate-950">
+          Uredi javni profil
+        </h3>
+
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          Urediš lahko kategorije, območje dela in opis storitev. Podatki o
+          podjetju ostanejo zaklenjeni.
+        </p>
+      </div>
+    </div>
+
+    {!isEditingPublicProfile ? (
+      <button
+        type="button"
+        onClick={() => setIsEditingPublicProfile(true)}
+        className="mt-5 w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-sm font-semibold text-slate-900"
+      >
+        Uredi javni profil
+      </button>
+    ) : (
+      <div className="mt-5 space-y-5">
+        <div>
+          <label className="text-sm font-semibold text-slate-900">
+            Kategorije dela
+          </label>
+
+          <div className="mt-3 space-y-3">
+            {categories.map((category) => (
+              <label
+                key={category}
+                className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4"
+              >
+                <input
+                  type="checkbox"
+                  checked={editCategories.includes(category)}
+                  onChange={() => toggleEditCategory(category)}
+                  className="h-4 w-4"
+                />
+
+                <span className="text-sm font-medium text-slate-900">
+                  {category}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="text-sm font-semibold text-slate-900">
+            Območje dela
+          </label>
+
+          <input
+            value={editServiceArea}
+            onChange={(event) => setEditServiceArea(event.target.value)}
+            required
+            placeholder="npr. Ljubljana z okolico"
+            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+          />
+        </div>
+
+        <div>
+          <label className="text-sm font-semibold text-slate-900">
+            Opis storitev
+          </label>
+
+          <textarea
+            value={editDescription}
+            onChange={(event) => setEditDescription(event.target.value)}
+            required
+            rows={5}
+            placeholder="Na kratko opiši, kaj ponujaš in kakšne izkušnje imaš."
+            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={cancelPublicProfileEdit}
+            disabled={isSavingPublicProfile}
+            className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100"
+          >
+            Prekliči
+          </button>
+
+          <button
+            type="button"
+            onClick={savePublicProfile}
+            disabled={isSavingPublicProfile || editCategories.length === 0}
+            className="rounded-2xl bg-blue-600 px-5 py-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            {isSavingPublicProfile ? "Shranjujem..." : "Shrani"}
+          </button>
+        </div>
+      </div>
+    )}
+  </div>
+) : null}
 
                 <p className="mt-2 text-sm leading-6 text-green-700">
                   Stranke lahko vidijo tvoj javni profil, ti pa lahko oddajaš

@@ -13,7 +13,6 @@ type AcceptOfferButtonProps = {
 
 export function AcceptOfferButton({
   offerId,
-  taskId,
   status,
   taskStatus,
 }: AcceptOfferButtonProps) {
@@ -23,49 +22,25 @@ export function AcceptOfferButton({
 
   const isAccepted = status === "accepted";
   const isRejected = status === "rejected";
-  const taskAlreadyAssigned = taskStatus === "assigned";
+  const taskAlreadyAssigned = taskStatus !== "published";
 
   async function acceptOffer() {
     setIsUpdating(true);
     setErrorMessage("");
 
-    const { error: rejectOtherOffersError } = await supabase
-      .from("offers")
-      .update({ status: "rejected" })
-      .eq("task_id", taskId);
+    const { error } = await supabase.rpc("accept_offer_for_own_task", {
+      offer_id: offerId,
+    });
 
-    if (rejectOtherOffersError) {
-      setErrorMessage("Drugih ponudb ni bilo mogoče zavrniti.");
-      setIsUpdating(false);
-      console.error(rejectOtherOffersError);
-      return;
-    }
-
-    const { error: acceptOfferError } = await supabase
-      .from("offers")
-      .update({ status: "accepted" })
-      .eq("id", offerId);
-
-    if (acceptOfferError) {
+    if (error) {
       setErrorMessage("Ponudbe ni bilo mogoče izbrati.");
       setIsUpdating(false);
-      console.error(acceptOfferError);
-      return;
-    }
-
-    const { error: taskError } = await supabase
-      .from("tasks")
-      .update({ status: "assigned" })
-      .eq("id", taskId);
-
-    if (taskError) {
-      setErrorMessage("Opravila ni bilo mogoče posodobiti.");
-      setIsUpdating(false);
-      console.error(taskError);
+      console.error(error);
       return;
     }
 
     router.refresh();
+    window.location.reload();
   }
 
   let buttonText = "Izberi ponudbo";

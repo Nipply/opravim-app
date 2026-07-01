@@ -13,6 +13,7 @@ type Task = {
   budget: string;
   status: string;
   created_at: string;
+  customer_id: string | null;
 };
 
 export default function TasksPage() {
@@ -60,11 +61,17 @@ export default function TasksPage() {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("tasks")
-        .select("*")
-        .eq("status", "published")
-        .order("created_at", { ascending: false });
+      let tasksQuery = supabase
+  .from("tasks")
+  .select("*")
+  .eq("status", "published")
+  .order("created_at", { ascending: false });
+
+if (profileData.role === "provider") {
+  tasksQuery = tasksQuery.neq("customer_id", userData.user.id);
+}
+
+const { data, error } = await tasksQuery;
 
       if (error) {
         setErrorMessage("Napaka pri nalaganju odprtih opravil.");

@@ -28,6 +28,7 @@ type Task = {
   budget: string;
   status: string;
   created_at: string;
+  preferred_time: string | null;
 };
 
 type Offer = {
@@ -493,9 +494,10 @@ export default function AdminPage() {
                       <p className="mt-1 text-sm text-slate-600">
                         {task.location}
                       </p>
+                      <p>📅 {task.preferred_time || "Termin po dogovoru"}</p>
                     </div>
 
-                    <p className="font-bold text-slate-950">{task.budget}</p>
+                    <p className="font-bold text-slate-950">{task.budget} €</p>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between">

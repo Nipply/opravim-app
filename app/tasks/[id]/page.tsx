@@ -19,6 +19,8 @@ type Task = {
   customer_id: string | null;
 };
 
+type UserRole = "customer" | "provider" | "admin" | "";
+
 type Offer = {
   id: string;
   task_id: string;
@@ -31,10 +33,12 @@ type Offer = {
     | {
         company_name: string;
         business_type: string;
+        user_id: string | null;
       }
     | {
         company_name: string;
         business_type: string;
+        user_id: string | null;
       }[]
     | null;
 };
@@ -53,6 +57,8 @@ export default function TaskPage() {
 
   const [task, setTask] = useState<Task | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<UserRole>("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -60,6 +66,21 @@ export default function TaskPage() {
     async function loadTask() {
       setIsLoading(true);
       setErrorMessage("");
+
+      const { data: userData } = await supabase.auth.getUser();
+      const user = userData.user;
+
+      if (user) {
+        setCurrentUserId(user.id);
+
+        const { data: profileData } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .single();
+
+        setUserRole((profileData?.role || "") as UserRole);
+      }
 
       const { data: taskData, error: taskError } = await supabase
         .from("tasks")
@@ -87,7 +108,8 @@ export default function TaskPage() {
           created_at,
           provider_profiles (
             company_name,
-            business_type
+            business_type,
+            user_id
           )
         `
         )
@@ -153,6 +175,36 @@ export default function TaskPage() {
     );
   }
 
+  const isCustomerOwner = currentUserId === task.customer_id;
+  const isAdmin = userRole === "admin";
+  const isCustomer = userRole === "customer";
+  const isProvider = userRole === "provider";
+
+  const acceptedOffer = offers.find((offer) => offer.status === "accepted");
+  const acceptedProvider = acceptedOffer ? getOfferProvider(acceptedOffer) : null;
+  const isAcceptedProvider =
+    acceptedProvider?.user_id !== null &&
+    acceptedProvider?.user_id === currentUserId;
+
+  const canMakeOffer =
+    isProvider && task.status === "published" && !isCustomerOwner;
+
+  const canAcceptOffers =
+    (isCustomerOwner || isAdmin) && task.status === "published";
+
+  const canContinueToPayment =
+    (isCustomerOwner || isAdmin) && task.status === "assigned";
+
+  const canProviderMoveWorkForward =
+    isAcceptedProvider &&
+    (task.status === "paid" || task.status === "in_progress");
+
+  const canCustomerConfirmWork =
+    (isCustomerOwner || isAdmin) && task.status === "completed";
+
+  const canReview =
+    (isCustomerOwner || isAdmin) && task.status === "confirmed";
+
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">
       <section className="mx-auto max-w-md">
@@ -161,7 +213,7 @@ export default function TaskPage() {
         </Link>
 
         <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
-          <p className="text-sm font-semibold text-green-600">Objavljeno</p>
+          <p className="text-sm font-semibold text-green-600">Opravilo</p>
 
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
             {task.title}
@@ -196,7 +248,7 @@ export default function TaskPage() {
             </p>
           </div>
 
-          {task.status === "published" ? (
+          {canMakeOffer ? (
             <div className="mt-6">
               <Link
                 href={`/tasks/${task.id}/make-offer`}
@@ -205,16 +257,30 @@ export default function TaskPage() {
                 Oddaj ponudbo
               </Link>
             </div>
-          ) : (
+          ) : null}
+
+          {!canMakeOffer && task.status === "published" && isCustomer ? (
+            <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">
+              To je odprto opravilo. Ponudbe lahko oddajajo samo odobreni
+              izvajalci.
+            </div>
+          ) : null}
+
+          {task.status !== "published" ? (
             <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm font-medium text-slate-600">
               Ponudb za to opravilo ni več mogoče oddati, ker opravilo ni več
               odprto.
             </div>
-          )}
+          ) : null}
 
-          <TaskStatusActionButton taskId={task.id} currentStatus={task.status} />
+          {canProviderMoveWorkForward || canCustomerConfirmWork ? (
+            <TaskStatusActionButton
+              taskId={task.id}
+              currentStatus={task.status}
+            />
+          ) : null}
 
-          {task.status === "confirmed" ? (
+          {canReview ? (
             <Link
               href={`/tasks/${task.id}/review`}
               className="mt-4 block w-full rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
@@ -294,8 +360,7 @@ export default function TaskPage() {
                         {offer.status}
                       </span>
 
-                      {offer.status === "accepted" &&
-                      task.status === "assigned" ? (
+                      {offer.status === "accepted" && canContinueToPayment ? (
                         <Link
                           href={`/tasks/${task.id}/payment`}
                           className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
@@ -305,16 +370,16 @@ export default function TaskPage() {
                       ) : offer.status === "accepted" &&
                         task.status !== "assigned" ? (
                         <span className="rounded-2xl bg-green-100 px-4 py-3 text-sm font-semibold text-green-700">
-                          Plačano
+                          Sprejeto
                         </span>
-                      ) : (
+                      ) : canAcceptOffers ? (
                         <AcceptOfferButton
                           offerId={offer.id}
                           taskId={task.id}
                           status={offer.status}
                           taskStatus={task.status}
                         />
-                      )}
+                      ) : null}
                     </div>
                   </article>
                 );

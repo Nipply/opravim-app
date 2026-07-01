@@ -27,11 +27,56 @@ const categories = [
   "Ostalo",
 ];
 
+const cityOptions = [
+  "Ljubljana",
+  "Maribor",
+  "Celje",
+  "Kranj",
+  "Koper",
+  "Novo mesto",
+  "Velenje",
+  "Nova Gorica",
+  "Murska Sobota",
+  "Ptuj",
+  "Drugo",
+];
+
+const radiusOptions = ["5", "10", "20", "30", "50"];
+
 const statusLabels: Record<string, string> = {
   pending: "V pregledu",
   approved: "Odobren",
   rejected: "Zavrnjen",
 };
+
+function parseServiceArea(serviceArea: string) {
+  const match = serviceArea.match(/^(.+) \+ (\d+) km okolica$/);
+
+  if (!match) {
+    return {
+      city: "Drugo",
+      customCity: serviceArea,
+      radiusKm: "30",
+    };
+  }
+
+  const parsedCity = match[1];
+  const parsedRadiusKm = match[2];
+
+  if (cityOptions.includes(parsedCity)) {
+    return {
+      city: parsedCity,
+      customCity: "",
+      radiusKm: parsedRadiusKm,
+    };
+  }
+
+  return {
+    city: "Drugo",
+    customCity: parsedCity,
+    radiusKm: parsedRadiusKm,
+  };
+}
 
 export default function ProviderPage() {
   const router = useRouter();
@@ -46,7 +91,9 @@ export default function ProviderPage() {
   const [taxNumber, setTaxNumber] = useState("");
   const [registrationNumber, setRegistrationNumber] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [serviceArea, setServiceArea] = useState("");
+  const [serviceCity, setServiceCity] = useState("");
+  const [customServiceCity, setCustomServiceCity] = useState("");
+  const [serviceRadiusKm, setServiceRadiusKm] = useState("30");
   const [description, setDescription] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,7 +101,9 @@ export default function ProviderPage() {
 
   const [isEditingPublicProfile, setIsEditingPublicProfile] = useState(false);
   const [editCategories, setEditCategories] = useState<string[]>([]);
-  const [editServiceArea, setEditServiceArea] = useState("");
+  const [editServiceCity, setEditServiceCity] = useState("");
+  const [editCustomServiceCity, setEditCustomServiceCity] = useState("");
+  const [editServiceRadiusKm, setEditServiceRadiusKm] = useState("30");
   const [editDescription, setEditDescription] = useState("");
   const [isSavingPublicProfile, setIsSavingPublicProfile] = useState(false);
 
@@ -88,20 +137,26 @@ export default function ProviderPage() {
 
       const providerProfile = (data || null) as ProviderProfile | null;
 
-setExistingProfile(providerProfile);
+      setExistingProfile(providerProfile);
 
-if (providerProfile) {
-  setEditCategories(
-    providerProfile.categories
-      .split(",")
-      .map((category) => category.trim())
-      .filter(Boolean)
-  );
-  setEditServiceArea(providerProfile.service_area);
-  setEditDescription(providerProfile.description);
-}
+      if (providerProfile) {
+        const parsedServiceArea = parseServiceArea(
+          providerProfile.service_area
+        );
 
-setIsLoading(false);
+        setEditCategories(
+          providerProfile.categories
+            .split(",")
+            .map((category) => category.trim())
+            .filter(Boolean)
+        );
+        setEditServiceCity(parsedServiceArea.city);
+        setEditCustomServiceCity(parsedServiceArea.customCity);
+        setEditServiceRadiusKm(parsedServiceArea.radiusKm);
+        setEditDescription(providerProfile.description);
+      }
+
+      setIsLoading(false);
     }
 
     loadProviderProfile();
@@ -118,76 +173,100 @@ setIsLoading(false);
   }
 
   function toggleEditCategory(category: string) {
-  setEditCategories((currentCategories) => {
-    if (currentCategories.includes(category)) {
-      return currentCategories.filter((item) => item !== category);
+    setEditCategories((currentCategories) => {
+      if (currentCategories.includes(category)) {
+        return currentCategories.filter((item) => item !== category);
+      }
+
+      return [...currentCategories, category];
+    });
+  }
+
+  function cancelPublicProfileEdit() {
+    if (!existingProfile) {
+      return;
     }
 
-    return [...currentCategories, category];
-  });
-}
+    const parsedServiceArea = parseServiceArea(existingProfile.service_area);
 
-function cancelPublicProfileEdit() {
-  if (!existingProfile) {
-    return;
+    setEditCategories(
+      existingProfile.categories
+        .split(",")
+        .map((category) => category.trim())
+        .filter(Boolean)
+    );
+    setEditServiceCity(parsedServiceArea.city);
+    setEditCustomServiceCity(parsedServiceArea.customCity);
+    setEditServiceRadiusKm(parsedServiceArea.radiusKm);
+    setEditDescription(existingProfile.description);
+    setIsEditingPublicProfile(false);
+    setErrorMessage("");
   }
 
-  setEditCategories(
-    existingProfile.categories
-      .split(",")
-      .map((category) => category.trim())
-      .filter(Boolean)
-  );
-  setEditServiceArea(existingProfile.service_area);
-  setEditDescription(existingProfile.description);
-  setIsEditingPublicProfile(false);
-  setErrorMessage("");
-}
+  async function savePublicProfile() {
+    if (!existingProfile) {
+      return;
+    }
 
-async function savePublicProfile() {
-  if (!existingProfile) {
-    return;
-  }
+    if (editCategories.length === 0) {
+      setErrorMessage("Izberi vsaj eno kategorijo dela.");
+      return;
+    }
 
-  if (editCategories.length === 0) {
-    setErrorMessage("Izberi vsaj eno kategorijo dela.");
-    return;
-  }
+    setIsSavingPublicProfile(true);
+    setErrorMessage("");
 
-  setIsSavingPublicProfile(true);
-  setErrorMessage("");
+    const selectedEditServiceCity =
+      editServiceCity === "Drugo"
+        ? editCustomServiceCity.trim()
+        : editServiceCity;
 
-  const newCategories = editCategories.join(", ");
+    if (!selectedEditServiceCity) {
+      setErrorMessage("Izberi ali vpiši mesto, kjer opravljaš storitve.");
+      setIsSavingPublicProfile(false);
+      return;
+    }
 
-  const { error } = await supabase.rpc("update_own_provider_public_profile", {
-    new_categories: newCategories,
-    new_service_area: editServiceArea,
-    new_description: editDescription,
-  });
+    const newCategories = editCategories.join(", ");
+    const newServiceArea = `${selectedEditServiceCity} + ${editServiceRadiusKm} km okolica`;
 
-  if (error) {
-    setErrorMessage("Javnega profila ni bilo mogoče posodobiti.");
+    const { error } = await supabase.rpc("update_own_provider_public_profile", {
+      new_categories: newCategories,
+      new_service_area: newServiceArea,
+      new_description: editDescription,
+    });
+
+    if (error) {
+      setErrorMessage("Javnega profila ni bilo mogoče posodobiti.");
+      setIsSavingPublicProfile(false);
+      console.error(error);
+      return;
+    }
+
+    setExistingProfile({
+      ...existingProfile,
+      categories: newCategories,
+      service_area: newServiceArea,
+      description: editDescription,
+    });
+
+    setIsEditingPublicProfile(false);
     setIsSavingPublicProfile(false);
-    console.error(error);
-    return;
   }
-
-  setExistingProfile({
-    ...existingProfile,
-    categories: newCategories,
-    service_area: editServiceArea,
-    description: editDescription,
-  });
-
-  setIsEditingPublicProfile(false);
-  setIsSavingPublicProfile(false);
-}
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (selectedCategories.length === 0) {
       setErrorMessage("Izberi vsaj eno kategorijo dela.");
+      return;
+    }
+
+    const selectedServiceCity =
+      serviceCity === "Drugo" ? customServiceCity.trim() : serviceCity;
+
+    if (!selectedServiceCity) {
+      setErrorMessage("Izberi ali vpiši mesto, kjer opravljaš storitve.");
       return;
     }
 
@@ -201,6 +280,8 @@ async function savePublicProfile() {
       setIsSubmitting(false);
       return;
     }
+
+    const serviceArea = `${selectedServiceCity} + ${serviceRadiusKm} km okolica`;
 
     const { error } = await supabase.from("provider_profiles").insert({
       company_name: companyName,
@@ -339,28 +420,36 @@ async function savePublicProfile() {
             </div>
 
             <div className="mt-6 rounded-2xl bg-slate-50 p-4">
-  <div className="space-y-3 text-sm text-slate-700">
-    <p>
-      <span className="font-semibold text-slate-950">🏷️ Kategorije:</span>{" "}
-      {existingProfile.categories}
-    </p>
+              <div className="space-y-3 text-sm text-slate-700">
+                <p>
+                  <span className="font-semibold text-slate-950">
+                    🏷️ Kategorije:
+                  </span>{" "}
+                  {existingProfile.categories}
+                </p>
 
-    <p>
-      <span className="font-semibold text-slate-950">📍 Območje dela:</span>{" "}
-      {existingProfile.service_area}
-    </p>
+                <p>
+                  <span className="font-semibold text-slate-950">
+                    📍 Območje dela:
+                  </span>{" "}
+                  {existingProfile.service_area}
+                </p>
 
-    <p>
-      <span className="font-semibold text-slate-950">🧾 Davčna:</span>{" "}
-      {existingProfile.tax_number}
-    </p>
+                <p>
+                  <span className="font-semibold text-slate-950">
+                    🧾 Davčna:
+                  </span>{" "}
+                  {existingProfile.tax_number}
+                </p>
 
-    <p>
-      <span className="font-semibold text-slate-950">🏢 Matična:</span>{" "}
-      {existingProfile.registration_number}
-    </p>
-  </div>
-</div>
+                <p>
+                  <span className="font-semibold text-slate-950">
+                    🏢 Matična:
+                  </span>{" "}
+                  {existingProfile.registration_number}
+                </p>
+              </div>
+            </div>
 
             <div className="mt-6 border-t border-slate-100 pt-6">
               <h3 className="font-semibold text-slate-950">Opis storitev</h3>
@@ -391,118 +480,170 @@ async function savePublicProfile() {
                   Tvoj profil je odobren.
                 </p>
 
-                {existingProfile.status === "approved" ? (
-  <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <p className="text-sm font-semibold text-blue-600">
-          Javni podatki
-        </p>
-
-        <h3 className="mt-1 text-xl font-bold text-slate-950">
-          Uredi javni profil
-        </h3>
-
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Urediš lahko kategorije, območje dela in opis storitev. Podatki o
-          podjetju ostanejo zaklenjeni.
-        </p>
-      </div>
-    </div>
-
-    {!isEditingPublicProfile ? (
-      <button
-        type="button"
-        onClick={() => setIsEditingPublicProfile(true)}
-        className="mt-5 w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-sm font-semibold text-slate-900"
-      >
-        Uredi javni profil
-      </button>
-    ) : (
-      <div className="mt-5 space-y-5">
-        <div>
-          <label className="text-sm font-semibold text-slate-900">
-            Kategorije dela
-          </label>
-
-          <div className="mt-3 space-y-3">
-            {categories.map((category) => (
-              <label
-                key={category}
-                className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4"
-              >
-                <input
-                  type="checkbox"
-                  checked={editCategories.includes(category)}
-                  onChange={() => toggleEditCategory(category)}
-                  className="h-4 w-4"
-                />
-
-                <span className="text-sm font-medium text-slate-900">
-                  {category}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="text-sm font-semibold text-slate-900">
-            Območje dela
-          </label>
-
-          <input
-            value={editServiceArea}
-            onChange={(event) => setEditServiceArea(event.target.value)}
-            required
-            placeholder="npr. Ljubljana z okolico"
-            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
-          />
-        </div>
-
-        <div>
-          <label className="text-sm font-semibold text-slate-900">
-            Opis storitev
-          </label>
-
-          <textarea
-            value={editDescription}
-            onChange={(event) => setEditDescription(event.target.value)}
-            required
-            rows={5}
-            placeholder="Na kratko opiši, kaj ponujaš in kakšne izkušnje imaš."
-            className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={cancelPublicProfileEdit}
-            disabled={isSavingPublicProfile}
-            className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100"
-          >
-            Prekliči
-          </button>
-
-          <button
-            type="button"
-            onClick={savePublicProfile}
-            disabled={isSavingPublicProfile || editCategories.length === 0}
-            className="rounded-2xl bg-blue-600 px-5 py-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            {isSavingPublicProfile ? "Shranjujem..." : "Shrani"}
-          </button>
-        </div>
-      </div>
-    )}
-  </div>
-) : null}
-
                 <p className="mt-2 text-sm leading-6 text-green-700">
                   Stranke lahko vidijo tvoj javni profil, ti pa lahko oddajaš
                   ponudbe na odprta opravila.
                 </p>
+              </div>
+
+              <div className="rounded-3xl bg-white p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-blue-600">
+                      Javni podatki
+                    </p>
+
+                    <h3 className="mt-1 text-xl font-bold text-slate-950">
+                      Uredi javni profil
+                    </h3>
+
+                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                      Urediš lahko kategorije, območje dela in opis storitev.
+                      Podatki o podjetju ostanejo zaklenjeni.
+                    </p>
+                  </div>
+                </div>
+
+                {!isEditingPublicProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPublicProfile(true)}
+                    className="mt-5 w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-sm font-semibold text-slate-900"
+                  >
+                    Uredi javni profil
+                  </button>
+                ) : (
+                  <div className="mt-5 space-y-5">
+                    <div>
+                      <label className="text-sm font-semibold text-slate-900">
+                        Kategorije dela
+                      </label>
+
+                      <div className="mt-3 space-y-3">
+                        {categories.map((category) => (
+                          <label
+                            key={category}
+                            className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={editCategories.includes(category)}
+                              onChange={() => toggleEditCategory(category)}
+                              className="h-4 w-4"
+                            />
+
+                            <span className="text-sm font-medium text-slate-900">
+                              {category}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-semibold text-slate-900">
+                        Mesto, kjer opravljaš storitve
+                      </label>
+
+                      <select
+                        value={editServiceCity}
+                        onChange={(event) =>
+                          setEditServiceCity(event.target.value)
+                        }
+                        className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+                        required
+                      >
+                        <option value="" disabled>
+                          Izberi mesto
+                        </option>
+
+                        {cityOptions.map((cityOption) => (
+                          <option key={cityOption} value={cityOption}>
+                            {cityOption}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {editServiceCity === "Drugo" ? (
+                      <div>
+                        <label className="text-sm font-semibold text-slate-900">
+                          Vpiši mesto
+                        </label>
+
+                        <input
+                          value={editCustomServiceCity}
+                          onChange={(event) =>
+                            setEditCustomServiceCity(event.target.value)
+                          }
+                          required
+                          placeholder="npr. Slovenska Bistrica"
+                          className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+                        />
+                      </div>
+                    ) : null}
+
+                    <div>
+                      <label className="text-sm font-semibold text-slate-900">
+                        Koliko km okolice pokrivaš?
+                      </label>
+
+                      <select
+                        value={editServiceRadiusKm}
+                        onChange={(event) =>
+                          setEditServiceRadiusKm(event.target.value)
+                        }
+                        className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+                        required
+                      >
+                        {radiusOptions.map((radiusOption) => (
+                          <option key={radiusOption} value={radiusOption}>
+                            + {radiusOption} km okolica
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-semibold text-slate-900">
+                        Opis storitev
+                      </label>
+
+                      <textarea
+                        value={editDescription}
+                        onChange={(event) =>
+                          setEditDescription(event.target.value)
+                        }
+                        required
+                        rows={5}
+                        placeholder="Na kratko opiši, kaj ponujaš in kakšne izkušnje imaš."
+                        className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={cancelPublicProfileEdit}
+                        disabled={isSavingPublicProfile}
+                        className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100"
+                      >
+                        Prekliči
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={savePublicProfile}
+                        disabled={
+                          isSavingPublicProfile || editCategories.length === 0
+                        }
+                        className="rounded-2xl bg-blue-600 px-5 py-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+                      >
+                        {isSavingPublicProfile ? "Shranjujem..." : "Shrani"}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <Link
@@ -652,16 +793,60 @@ async function savePublicProfile() {
 
           <div>
             <label className="text-sm font-semibold text-slate-900">
-              Območje dela
+              Mesto, kjer opravljaš storitve
             </label>
 
-            <input
-              value={serviceArea}
-              onChange={(event) => setServiceArea(event.target.value)}
-              required
-              placeholder="npr. Ljubljana z okolico"
+            <select
+              value={serviceCity}
+              onChange={(event) => setServiceCity(event.target.value)}
               className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
-            />
+              required
+            >
+              <option value="" disabled>
+                Izberi mesto
+              </option>
+
+              {cityOptions.map((cityOption) => (
+                <option key={cityOption} value={cityOption}>
+                  {cityOption}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {serviceCity === "Drugo" ? (
+            <div>
+              <label className="text-sm font-semibold text-slate-900">
+                Vpiši mesto
+              </label>
+
+              <input
+                value={customServiceCity}
+                onChange={(event) => setCustomServiceCity(event.target.value)}
+                required
+                placeholder="npr. Slovenska Bistrica"
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+              />
+            </div>
+          ) : null}
+
+          <div>
+            <label className="text-sm font-semibold text-slate-900">
+              Koliko km okolice pokrivaš?
+            </label>
+
+            <select
+              value={serviceRadiusKm}
+              onChange={(event) => setServiceRadiusKm(event.target.value)}
+              className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+              required
+            >
+              {radiusOptions.map((radiusOption) => (
+                <option key={radiusOption} value={radiusOption}>
+                  + {radiusOption} km okolica
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

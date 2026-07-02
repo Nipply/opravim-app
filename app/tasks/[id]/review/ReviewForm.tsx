@@ -23,42 +23,31 @@ export function ReviewForm({ taskId, providerId }: ReviewFormProps) {
     setIsSubmitting(true);
     setErrorMessage("");
 
-    const { error: reviewError } = await supabase.from("reviews").insert({
-  task_id: taskId,
-  provider_id: providerId,
-  rating,
-  comment,
-});
+    const { error } = await supabase.rpc(
+      "create_review_for_own_confirmed_task",
+      {
+        review_task_id: taskId,
+        review_provider_id: providerId,
+        review_rating: rating,
+        review_comment: comment,
+      }
+    );
 
-if (reviewError) {
-  setErrorMessage("Ocene ni bilo mogoče shraniti.");
-  setIsSubmitting(false);
-  console.error(reviewError);
-  return;
-}
+    if (error) {
+      setErrorMessage("Ocene ni bilo mogoče shraniti.");
+      setIsSubmitting(false);
+      console.error(error);
+      return;
+    }
 
-const { error: taskError } = await supabase
-  .from("tasks")
-  .update({ status: "reviewed" })
-  .eq("id", taskId);
-
-if (taskError) {
-  setErrorMessage("Ocena je bila shranjena, status opravila pa ni bil posodobljen.");
-  setIsSubmitting(false);
-  console.error(taskError);
-  return;
-}
-
-router.push(`/tasks/${taskId}`);
-router.refresh();
+    router.push(`/tasks/${taskId}`);
+    router.refresh();
   }
 
   return (
     <form onSubmit={handleSubmit} className="mt-6 space-y-5">
       <div>
-        <label className="text-sm font-semibold text-slate-900">
-          Ocena
-        </label>
+        <label className="text-sm font-semibold text-slate-900">Ocena</label>
 
         <div className="mt-3 grid grid-cols-5 gap-2">
           {[1, 2, 3, 4, 5].map((value) => (

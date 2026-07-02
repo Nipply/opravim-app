@@ -17,36 +17,35 @@ export function TaskStatusActionButton({
   const [isUpdating, setIsUpdating] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  let nextStatus = "";
   let buttonText = "";
+  let rpcName = "";
 
- if (currentStatus === "paid") {
-  nextStatus = "in_progress";
-  buttonText = "Začni delo";
-}
+  if (currentStatus === "paid") {
+    buttonText = "Začni delo";
+    rpcName = "start_work_on_accepted_task";
+  }
 
-if (currentStatus === "in_progress") {
-  nextStatus = "completed";
-  buttonText = "Označi kot opravljeno";
-}
+  if (currentStatus === "in_progress") {
+    buttonText = "Označi kot opravljeno";
+    rpcName = "complete_accepted_task";
+  }
 
-if (currentStatus === "completed") {
-  nextStatus = "confirmed";
-  buttonText = "Potrdi opravljeno delo";
-}
+  if (currentStatus === "completed") {
+    buttonText = "Potrdi opravljeno delo";
+    rpcName = "confirm_own_completed_task";
+  }
 
   async function updateStatus() {
-    if (!nextStatus) {
+    if (!rpcName) {
       return;
     }
 
     setIsUpdating(true);
     setErrorMessage("");
 
-    const { error } = await supabase
-      .from("tasks")
-      .update({ status: nextStatus })
-      .eq("id", taskId);
+    const { error } = await supabase.rpc(rpcName, {
+      task_id: taskId,
+    });
 
     if (error) {
       setErrorMessage("Statusa ni bilo mogoče posodobiti.");
@@ -56,9 +55,10 @@ if (currentStatus === "completed") {
     }
 
     router.refresh();
+    window.location.reload();
   }
 
-  if (!nextStatus) {
+  if (!rpcName) {
     return null;
   }
 

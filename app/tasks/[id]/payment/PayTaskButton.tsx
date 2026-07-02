@@ -17,10 +17,9 @@ export function PayTaskButton({ taskId }: PayTaskButtonProps) {
     setIsPaying(true);
     setErrorMessage("");
 
-    const { error } = await supabase
-      .from("tasks")
-      .update({ status: "paid" })
-      .eq("id", taskId);
+    const { error } = await supabase.rpc("pay_for_own_assigned_task", {
+      task_id: taskId,
+    });
 
     if (error) {
       setErrorMessage("Plačila ni bilo mogoče potrditi.");

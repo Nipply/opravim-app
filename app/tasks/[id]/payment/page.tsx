@@ -184,11 +184,20 @@ export default function PaymentPage() {
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            To je demo plačilni korak. V pravi verziji bo tukaj marketplace
-            payment provider.
-          </p>
+  To je demo plačilni korak. Denar se trenutno ne prenese nikamor.
+  V pravi verziji bo tukaj marketplace payment provider.
+</p>
         </div>
+<div className="mt-6 rounded-3xl bg-yellow-50 p-5 shadow-sm">
+  <p className="font-semibold text-yellow-800">
+    Demo plačilo
+  </p>
 
+  <p className="mt-2 text-sm leading-6 text-yellow-700">
+    S klikom na “Plačaj demo” se opravilo samo premakne v status paid.
+    Pravo plačilo še ni vključeno.
+  </p>
+</div>
         <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
           <p className="text-sm font-semibold text-slate-500">Opravilo</p>
 
@@ -221,7 +230,7 @@ export default function PaymentPage() {
         <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-600">Cena ponudbe</p>
-            <p className="font-bold text-slate-950">{offer.price}</p>
+            <p className="font-bold text-slate-950">{offer.price} €</p>
           </div>
 
           <div className="mt-3 flex items-center justify-between">
@@ -232,12 +241,12 @@ export default function PaymentPage() {
           <div className="mt-4 border-t border-slate-100 pt-4">
             <div className="flex items-center justify-between">
               <p className="font-semibold text-slate-950">Za plačilo</p>
-              <p className="text-xl font-bold text-slate-950">{offer.price}</p>
+              <p className="text-xl font-bold text-slate-950">{offer.price} €</p>
             </div>
           </div>
         </div>
 
-        <PayTaskButton taskId={task.id} />
+        <PayTaskButton taskId={task.id} taskStatus={task.status} />
       </section>
     </main>
   );

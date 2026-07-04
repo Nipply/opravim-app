@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProviderAdminActions } from "../../components/ProviderAdminActions";
 import { supabase } from "../../lib/supabase";
+import { formatEuroPrice } from "../lib/formatters";
 
 type ProviderProfile = {
   id: string;
@@ -86,19 +87,6 @@ const offerStatusGroups = ["pending", "accepted", "rejected"];
 
 const providerStatusGroups = ["pending", "approved", "rejected"];
 
-function formatEuroPrice(value: string) {
-  if (!value) {
-    return "";
-  }
-
-  const numberValue = Number(value);
-
-  if (Number.isNaN(numberValue)) {
-    return `${value} €`;
-  }
-
-  return `${numberValue.toFixed(2).replace(".", ",")} €`;
-}
 
 function countByStatus(items: { status: string }[]) {
   return items.reduce<Record<string, number>>((counts, item) => {

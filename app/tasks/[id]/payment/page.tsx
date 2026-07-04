@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { PayTaskButton } from "./PayTaskButton";
+import { formatEuroPrice } from "../../../lib/formatters";
 
 type Task = {
   id: string;
@@ -41,19 +42,6 @@ function getOfferProvider(offer: AcceptedOffer) {
   return offer.provider_profiles;
 }
 
-function formatEuroPrice(value: string) {
-  if (!value) {
-    return "";
-  }
-
-  const numberValue = Number(value);
-
-  if (Number.isNaN(numberValue)) {
-    return `${value} €`;
-  }
-
-  return `${numberValue.toFixed(2).replace(".", ",")} €`;
-}
 
 export default function PaymentPage() {
   const params = useParams<{ id: string }>();

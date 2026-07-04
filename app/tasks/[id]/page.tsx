@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AcceptOfferButton } from "../../../components/AcceptOfferButton";
 import { TaskStatusActionButton } from "../../../components/TaskStatusActionButton";
 import { supabase } from "../../../lib/supabase";
+import { formatEuroPrice } from "../../lib/formatters";
 
 type Task = {
   id: string;
@@ -50,20 +51,6 @@ function getOfferProvider(offer: Offer) {
   }
 
   return offer.provider_profiles;
-}
-
-function formatEuroPrice(value: string) {
-  if (!value) {
-    return "";
-  }
-
-  const numberValue = Number(value);
-
-  if (Number.isNaN(numberValue)) {
-    return `${value} €`;
-  }
-
-  return `${numberValue.toFixed(2).replace(".", ",")} €`;
 }
 
 export default function TaskPage() {

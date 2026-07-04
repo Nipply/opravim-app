@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
+import { formatEuroPrice } from "../../lib/formatters";
 
 type Task = {
   id: string;
@@ -97,19 +98,6 @@ const providerGroups = [
   },
 ];
 
-function formatEuroPrice(value: string) {
-  if (!value) {
-    return "";
-  }
-
-  const numberValue = Number(value);
-
-  if (Number.isNaN(numberValue)) {
-    return `${value} €`;
-  }
-
-  return `${numberValue.toFixed(2).replace(".", ",")} €`;
-}
 
 function getOfferTask(offer: Offer) {
   if (Array.isArray(offer.tasks)) {

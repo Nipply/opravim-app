@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import { getTaskStatusLabel } from "../../../lib/statusLabels";
 
 type PayTaskButtonProps = {
   taskId: string;
@@ -47,7 +48,7 @@ export function PayTaskButton({ taskId, taskStatus }: PayTaskButtonProps) {
         </p>
 
         <p className="mt-2 text-sm leading-6 text-green-700">
-          Trenutni status opravila je: {taskStatus}
+          Trenutni status opravila je: {getTaskStatusLabel(taskStatus)}
         </p>
 
         <LinkBackToTask taskId={taskId} />

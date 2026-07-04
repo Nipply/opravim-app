@@ -7,6 +7,7 @@ import { AcceptOfferButton } from "../../../components/AcceptOfferButton";
 import { TaskStatusActionButton } from "../../../components/TaskStatusActionButton";
 import { supabase } from "../../../lib/supabase";
 import { formatEuroPrice } from "../../lib/formatters";
+import { getTaskStatusLabel } from "../../lib/statusLabels";
 
 type Task = {
   id: string;
@@ -279,7 +280,7 @@ export default function TaskPage() {
   <p>📍 {task.location}</p>
   <p>📅 {task.preferred_time || "Termin po dogovoru"}</p>
   <p>🏷️ {task.category}</p>
-  <p>📌 Status: {task.status}</p>
+  <p>📌 Status: {getTaskStatusLabel(task.status)}</p>
 </div>
 
           <div className="mt-6 border-t border-slate-100 pt-6">

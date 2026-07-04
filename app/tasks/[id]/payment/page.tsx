@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { PayTaskButton } from "./PayTaskButton";
 import { formatEuroPrice } from "../../../lib/formatters";
+import { getTaskStatusLabel } from "../../../lib/statusLabels";
 
 type Task = {
   id: string;
@@ -208,7 +209,7 @@ export default function PaymentPage() {
           </h2>
 
           <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
-          <p className="mt-2 text-sm text-slate-600">Status: {task.status}</p>
+          <p className="mt-2 text-sm text-slate-600">Status: {getTaskStatusLabel(task.status)}</p>
         </div>
 
         <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">

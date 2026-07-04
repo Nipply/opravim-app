@@ -86,6 +86,20 @@ const offerStatusGroups = ["pending", "accepted", "rejected"];
 
 const providerStatusGroups = ["pending", "approved", "rejected"];
 
+function formatEuroPrice(value: string) {
+  if (!value) {
+    return "";
+  }
+
+  const numberValue = Number(value);
+
+  if (Number.isNaN(numberValue)) {
+    return `${value} €`;
+  }
+
+  return `${numberValue.toFixed(2).replace(".", ",")} €`;
+}
+
 function countByStatus(items: { status: string }[]) {
   return items.reduce<Record<string, number>>((counts, item) => {
     counts[item.status] = (counts[item.status] || 0) + 1;
@@ -543,7 +557,7 @@ export default function AdminPage() {
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <h3 className="font-bold text-slate-950">
-                        Ponudba {offer.price}
+                        Ponudba {formatEuroPrice(offer.price)}
                       </h3>
 
                       <p className="mt-1 break-all text-xs text-slate-500">

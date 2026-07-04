@@ -273,7 +273,7 @@ export default function TaskPage() {
           </h1>
 
           <p className="mt-3 text-lg font-semibold text-slate-900">
-  {task.budget} €
+  {formatEuroPrice(task.budget)}
 </p>
 
           <div className="mt-5 space-y-3 text-sm text-slate-600">

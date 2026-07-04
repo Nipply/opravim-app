@@ -481,7 +481,7 @@ export default function AdminPage() {
                       <p>📅 {task.preferred_time || "Termin po dogovoru"}</p>
                     </div>
 
-                    <p className="font-bold text-slate-950">{task.budget} €</p>
+                    <p className="font-bold text-slate-950">{formatEuroPrice(task.budget)}</p>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between">

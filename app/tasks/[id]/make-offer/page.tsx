@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import { formatEuroPrice } from "../../../lib/formatters";
 
 type Task = {
   id: string;
@@ -198,7 +199,7 @@ export default function MakeOfferPage() {
             <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
 
             <p className="mt-1 text-sm font-semibold text-slate-900">
-              Budget: {task.budget} €
+              Budget: {formatEuroPrice(task.budget)}
             </p>
           </div>
         ) : null}

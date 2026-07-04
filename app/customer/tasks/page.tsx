@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
+import { formatEuroPrice } from "../../lib/formatters";
 
 type Task = {
   id: string;
@@ -78,7 +79,7 @@ function TaskCard({ task }: { task: Task }) {
 </p>
         </div>
 
-        <p className="font-bold text-slate-950">{task.budget} €</p>
+        <p className="font-bold text-slate-950">{formatEuroPrice(task.budget)}</p>
       </div>
 
       <div className="mt-4 space-y-2 text-sm text-slate-600">

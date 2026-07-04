@@ -7,7 +7,10 @@ import { AcceptOfferButton } from "../../../components/AcceptOfferButton";
 import { TaskStatusActionButton } from "../../../components/TaskStatusActionButton";
 import { supabase } from "../../../lib/supabase";
 import { formatEuroPrice } from "../../lib/formatters";
-import { getTaskStatusLabel } from "../../lib/statusLabels";
+import {
+  getOfferStatusLabel,
+  getTaskStatusLabel,
+} from "../../lib/statusLabels";
 
 type Task = {
   id: string;
@@ -52,6 +55,77 @@ function getOfferProvider(offer: Offer) {
   }
 
   return offer.provider_profiles;
+}
+
+function getTaskStatusMessage(status: string) {
+  if (status === "published") {
+    return {
+      title: "Opravilo je odprto",
+      description:
+        "Izvajalci lahko oddajo ponudbe. Stranka lahko izbere najboljšo ponudbo ali prekliče opravilo.",
+    };
+  }
+
+  if (status === "assigned") {
+    return {
+      title: "Ponudba je izbrana",
+      description:
+        "Naslednji korak je demo plačilo. Ko je plačilo potrjeno, lahko izvajalec začne delo.",
+    };
+  }
+
+  if (status === "paid") {
+    return {
+      title: "Plačilo je potrjeno",
+      description:
+        "Izvajalec lahko zdaj začne delo in status premakne v izvajanje.",
+    };
+  }
+
+  if (status === "in_progress") {
+    return {
+      title: "Delo je v teku",
+      description:
+        "Izvajalec opravlja delo. Ko konča, ga označi kot opravljeno.",
+    };
+  }
+
+  if (status === "completed") {
+    return {
+      title: "Delo čaka na potrditev",
+      description:
+        "Izvajalec je delo označil kot opravljeno. Stranka mora potrditi, da je delo zaključeno.",
+    };
+  }
+
+  if (status === "confirmed") {
+    return {
+      title: "Delo je potrjeno",
+      description:
+        "Stranka lahko zdaj odda oceno in zaključi opravilo.",
+    };
+  }
+
+  if (status === "reviewed") {
+    return {
+      title: "Opravilo je zaključeno",
+      description:
+        "Stranka je oddala oceno. Opravilo je zaključeno.",
+    };
+  }
+
+  if (status === "cancelled") {
+    return {
+      title: "Opravilo je preklicano",
+      description:
+        "To opravilo ni več odprto za ponudbe.",
+    };
+  }
+
+  return {
+    title: "Status opravila",
+    description: "Trenutno stanje opravila je prikazano spodaj.",
+  };
 }
 
 export default function TaskPage() {
@@ -223,6 +297,8 @@ export default function TaskPage() {
 
   const canCancelTask = isCustomerOwner && task.status === "published";
 
+  const statusMessage = getTaskStatusMessage(task.status);
+
   async function cancelTask() {
     if (!task) {
       return;
@@ -273,31 +349,35 @@ export default function TaskPage() {
           </h1>
 
           <p className="mt-3 text-lg font-semibold text-slate-900">
-  {formatEuroPrice(task.budget)}
-</p>
+            {formatEuroPrice(task.budget)}
+          </p>
 
           <div className="mt-5 space-y-3 text-sm text-slate-600">
-  <p>📍 {task.location}</p>
-  <p>📅 {task.preferred_time || "Termin po dogovoru"}</p>
-  <p>🏷️ {task.category}</p>
-  <p>📌 Status: {getTaskStatusLabel(task.status)}</p>
-</div>
+            <p>📍 {task.location}</p>
+            <p>📅 {task.preferred_time || "Termin po dogovoru"}</p>
+            <p>🏷️ {task.category}</p>
+            <p>📌 Status: {getTaskStatusLabel(task.status)}</p>
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-blue-50 p-4">
+            <p className="text-sm font-semibold text-blue-800">
+              Kaj se dogaja zdaj?
+            </p>
+
+            <h2 className="mt-1 font-bold text-blue-950">
+              {statusMessage.title}
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-blue-700">
+              {statusMessage.description}
+            </p>
+          </div>
 
           <div className="mt-6 border-t border-slate-100 pt-6">
             <h2 className="font-semibold text-slate-950">Opis opravila</h2>
 
             <p className="mt-2 leading-7 text-slate-600">
               {task.description}
-            </p>
-          </div>
-
-          <div className="mt-6 rounded-2xl bg-blue-50 p-4">
-            <p className="text-sm font-semibold text-blue-700">
-              Shranjeno v Supabase
-            </p>
-
-            <p className="mt-1 break-all text-sm leading-6 text-blue-700">
-              ID opravila: {task.id}
             </p>
           </div>
 
@@ -423,8 +503,8 @@ export default function TaskPage() {
                       </div>
 
                       <p className="text-lg font-bold text-slate-950">
-  {formatEuroPrice(offer.price)}
-</p>
+                        {formatEuroPrice(offer.price)}
+                      </p>
                     </div>
 
                     <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
@@ -433,7 +513,7 @@ export default function TaskPage() {
 
                     <div className="mt-4 flex items-center justify-between gap-3">
                       <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
-                        {offer.status}
+                        {getOfferStatusLabel(offer.status)}
                       </span>
 
                       {offer.status === "accepted" && canContinueToPayment ? (

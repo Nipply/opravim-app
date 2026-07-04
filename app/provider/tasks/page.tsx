@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 import { formatEuroPrice } from "../../lib/formatters";
-import { getOfferStatusLabel, getTaskStatusLabel } from "../../lib/statusLabels";
+import {
+  getOfferStatusLabel,
+  getProviderStatusLabel,
+  getTaskStatusLabel,
+} from "../../lib/statusLabels";
 
 type Task = {
   id: string;
@@ -36,36 +40,48 @@ const providerGroups = [
   {
     title: "Oddane ponudbe",
     description: "Ponudbe, ki še čakajo odločitev stranke.",
+    emptyMessage: "Trenutno nimaš ponudb, ki čakajo odločitev stranke.",
+    showOpenTasksButton: true,
     match: (offer: Offer, task: Task | null) =>
       offer.status === "pending" && task?.status === "published",
   },
   {
     title: "Izbrano — čaka plačilo",
     description: "Stranka je sprejela tvojo ponudbo, zdaj čaka plačilo.",
+    emptyMessage: "Trenutno nimaš izbranih ponudb, ki čakajo plačilo.",
+    showOpenTasksButton: false,
     match: (offer: Offer, task: Task | null) =>
       offer.status === "accepted" && task?.status === "assigned",
   },
   {
     title: "Plačano",
     description: "Plačilo je potrjeno, lahko začneš delo.",
+    emptyMessage: "Trenutno nimaš plačanih del, ki čakajo začetek.",
+    showOpenTasksButton: false,
     match: (offer: Offer, task: Task | null) =>
       offer.status === "accepted" && task?.status === "paid",
   },
   {
     title: "V izvajanju",
     description: "Delo je trenutno v teku.",
+    emptyMessage: "Trenutno nimaš del v izvajanju.",
+    showOpenTasksButton: false,
     match: (offer: Offer, task: Task | null) =>
       offer.status === "accepted" && task?.status === "in_progress",
   },
   {
     title: "Čaka potrditev stranke",
     description: "Delo si označil kot opravljeno, stranka ga mora potrditi.",
+    emptyMessage: "Trenutno nobeno delo ne čaka na potrditev stranke.",
+    showOpenTasksButton: false,
     match: (offer: Offer, task: Task | null) =>
       offer.status === "accepted" && task?.status === "completed",
   },
   {
     title: "Zaključeno",
     description: "Zaključena, potrjena ali ocenjena dela.",
+    emptyMessage: "Zaključenih del še ni.",
+    showOpenTasksButton: false,
     match: (offer: Offer, task: Task | null) =>
       offer.status === "accepted" &&
       (task?.status === "confirmed" || task?.status === "reviewed"),
@@ -73,15 +89,18 @@ const providerGroups = [
   {
     title: "Preklicano",
     description: "Opravila, ki jih je stranka preklicala.",
+    emptyMessage: "Preklicanih opravil še ni.",
+    showOpenTasksButton: false,
     match: (_offer: Offer, task: Task | null) => task?.status === "cancelled",
   },
   {
     title: "Neizbrane ponudbe",
     description: "Ponudbe, ki jih stranka ni izbrala.",
+    emptyMessage: "Trenutno nimaš neizbranih ponudb.",
+    showOpenTasksButton: false,
     match: (offer: Offer) => offer.status === "rejected",
   },
 ];
-
 
 function getOfferTask(offer: Offer) {
   if (Array.isArray(offer.tasks)) {
@@ -109,8 +128,8 @@ function OfferCard({ offer }: { offer: Offer }) {
         </div>
 
         <p className="font-bold text-slate-950">
-  {formatEuroPrice(offer.price)}
-</p>
+          {formatEuroPrice(offer.price)}
+        </p>
       </div>
 
       <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
@@ -140,6 +159,29 @@ function OfferCard({ offer }: { offer: Offer }) {
         ) : null}
       </div>
     </article>
+  );
+}
+
+function EmptyGroupState({
+  message,
+  showOpenTasksButton,
+}: {
+  message: string;
+  showOpenTasksButton: boolean;
+}) {
+  return (
+    <div className="rounded-3xl border border-dashed border-slate-200 bg-white/70 p-5">
+      <p className="text-sm font-medium text-slate-500">{message}</p>
+
+      {showOpenTasksButton ? (
+        <Link
+          href="/tasks"
+          className="mt-4 block rounded-2xl bg-green-600 px-5 py-3 text-center text-sm font-semibold text-white"
+        >
+          Poglej odprta opravila
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -271,7 +313,7 @@ export default function ProviderTasksPage() {
             </h2>
 
             <p className="mt-2 text-sm font-semibold text-green-600">
-              {provider.status}
+              {getProviderStatusLabel(provider.status)}
             </p>
           </div>
         ) : null}
@@ -286,12 +328,17 @@ export default function ProviderTasksPage() {
           <div className="mt-8">
             {offers.length === 0 ? (
               <div className="rounded-3xl bg-white p-5 shadow-sm">
-                <p className="font-semibold text-slate-950">
-                  Nimaš še oddanih ponudb.
+                <p className="text-sm font-semibold text-green-600">
+                  Prva ponudba
                 </p>
 
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Poglej odprta opravila in oddaj prvo ponudbo.
+                <h2 className="mt-1 text-2xl font-bold text-slate-950">
+                  Nimaš še oddanih ponudb.
+                </h2>
+
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  Poglej odprta opravila, izberi primerno delo in oddaj jasno
+                  ponudbo s ceno ter sporočilom stranki.
                 </p>
 
                 <Link
@@ -327,11 +374,10 @@ export default function ProviderTasksPage() {
                       </div>
 
                       {groupOffers.length === 0 ? (
-                        <div className="rounded-3xl border border-dashed border-slate-200 bg-white/70 p-5">
-                          <p className="text-sm font-medium text-slate-500">
-                            Trenutno ni ponudb v tej skupini.
-                          </p>
-                        </div>
+                        <EmptyGroupState
+                          message={group.emptyMessage}
+                          showOpenTasksButton={group.showOpenTasksButton}
+                        />
                       ) : (
                         <div className="space-y-4">
                           {groupOffers.map((offer) => (

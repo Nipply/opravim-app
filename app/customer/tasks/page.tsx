@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 import { formatEuroPrice } from "../../lib/formatters";
+import { getTaskStatusLabel } from "../../lib/statusLabels";
 
 type Task = {
   id: string;
@@ -17,53 +18,56 @@ type Task = {
   preferred_time: string | null;
 };
 
-const statusLabels: Record<string, string> = {
-  published: "Odprto",
-  assigned: "Čaka plačilo",
-  paid: "Plačano",
-  in_progress: "V izvajanju",
-  completed: "Čaka tvojo potrditev",
-  confirmed: "Čaka oceno",
-  reviewed: "Zaključeno",
-  cancelled: "Preklicano",
-};
-
 const taskGroups = [
   {
     title: "Odprto",
     description: "Opravila, kjer še zbiraš ponudbe.",
     statuses: ["published"],
+    emptyMessage: "Trenutno nimaš odprtih opravil.",
+    showCreateButton: true,
   },
   {
     title: "Čaka plačilo",
     description: "Izvajalec je izbran, naslednji korak je plačilo.",
     statuses: ["assigned"],
+    emptyMessage: "Trenutno nobeno opravilo ne čaka na plačilo.",
+    showCreateButton: false,
   },
   {
     title: "V teku",
     description: "Opravila, ki so plačana ali se izvajajo.",
     statuses: ["paid", "in_progress"],
+    emptyMessage: "Trenutno nimaš opravil v teku.",
+    showCreateButton: false,
   },
   {
     title: "Čaka tvojo potrditev",
     description: "Izvajalec je označil delo kot opravljeno.",
     statuses: ["completed"],
+    emptyMessage: "Trenutno nobeno opravilo ne čaka na tvojo potrditev.",
+    showCreateButton: false,
   },
   {
     title: "Čaka oceno",
     description: "Delo je potrjeno, zdaj lahko oddaš oceno.",
     statuses: ["confirmed"],
+    emptyMessage: "Trenutno nobeno opravilo ne čaka na oceno.",
+    showCreateButton: false,
   },
   {
     title: "Zaključeno",
     description: "Opravljena in ocenjena opravila.",
     statuses: ["reviewed"],
+    emptyMessage: "Zaključenih opravil še ni.",
+    showCreateButton: false,
   },
   {
-  title: "Preklicano",
-  description: "Opravila, ki si jih preklical.",
-  statuses: ["cancelled"],
-},
+    title: "Preklicano",
+    description: "Opravila, ki si jih preklical.",
+    statuses: ["cancelled"],
+    emptyMessage: "Preklicanih opravil še ni.",
+    showCreateButton: false,
+  },
 ];
 
 function TaskCard({ task }: { task: Task }) {
@@ -73,13 +77,16 @@ function TaskCard({ task }: { task: Task }) {
         <div>
           <h3 className="text-lg font-bold text-slate-950">{task.title}</h3>
 
-          <p className="mt-1 text-sm text-slate-600">{task.location}</p>
+          <p className="mt-1 text-sm text-slate-600">📍 {task.location}</p>
+
           <p className="mt-2 text-sm text-slate-600">
-  📅 {task.preferred_time || "Termin po dogovoru"}
-</p>
+            📅 {task.preferred_time || "Termin po dogovoru"}
+          </p>
         </div>
 
-        <p className="font-bold text-slate-950">{formatEuroPrice(task.budget)}</p>
+        <p className="font-bold text-slate-950">
+          {formatEuroPrice(task.budget)}
+        </p>
       </div>
 
       <div className="mt-4 space-y-2 text-sm text-slate-600">
@@ -89,7 +96,7 @@ function TaskCard({ task }: { task: Task }) {
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-          {statusLabels[task.status] || task.status}
+          {getTaskStatusLabel(task.status)}
         </span>
 
         <Link
@@ -100,6 +107,29 @@ function TaskCard({ task }: { task: Task }) {
         </Link>
       </div>
     </article>
+  );
+}
+
+function EmptyGroupState({
+  message,
+  showCreateButton,
+}: {
+  message: string;
+  showCreateButton: boolean;
+}) {
+  return (
+    <div className="rounded-3xl border border-dashed border-slate-200 bg-white/70 p-5">
+      <p className="text-sm font-medium text-slate-500">{message}</p>
+
+      {showCreateButton ? (
+        <Link
+          href="/post-task"
+          className="mt-4 block rounded-2xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white"
+        >
+          Objavi novo opravilo
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -238,19 +268,24 @@ export default function CustomerTasksPage() {
           <div className="mt-8">
             {tasks.length === 0 ? (
               <div className="rounded-3xl bg-white p-5 shadow-sm">
-                <p className="font-semibold text-slate-950">
-                  Nimaš še nobenega opravila.
+                <p className="text-sm font-semibold text-blue-600">
+                  Prvo opravilo
                 </p>
 
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Objavi prvo opravilo in prikazalo se bo tukaj.
+                <h2 className="mt-1 text-2xl font-bold text-slate-950">
+                  Nimaš še nobenega opravila.
+                </h2>
+
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  Objavi prvo opravilo, dodaj lokacijo, budget in termin.
+                  Izvajalci ti bodo lahko poslali ponudbe.
                 </p>
 
                 <Link
                   href="/post-task"
                   className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
                 >
-                  Objavi opravilo
+                  Objavi prvo opravilo
                 </Link>
               </div>
             ) : (
@@ -279,11 +314,10 @@ export default function CustomerTasksPage() {
                       </div>
 
                       {groupTasks.length === 0 ? (
-                        <div className="rounded-3xl border border-dashed border-slate-200 bg-white/70 p-5">
-                          <p className="text-sm font-medium text-slate-500">
-                            Trenutno ni opravil v tej skupini.
-                          </p>
-                        </div>
+                        <EmptyGroupState
+                          message={group.emptyMessage}
+                          showCreateButton={group.showCreateButton}
+                        />
                       ) : (
                         <div className="space-y-4">
                           {groupTasks.map((task) => (

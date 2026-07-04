@@ -12,6 +12,51 @@ type UserProfile = {
   role: UserRole;
 };
 
+function getRoleLabel(role: UserRole) {
+  if (role === "customer") {
+    return "Stranka";
+  }
+
+  if (role === "provider") {
+    return "Izvajalec";
+  }
+
+  return "Admin";
+}
+
+function ActionLink({
+  href,
+  title,
+  description,
+  variant = "default",
+}: {
+  href: string;
+  title: string;
+  description: string;
+  variant?: "default" | "blue" | "green" | "purple";
+}) {
+  const className =
+    variant === "blue"
+      ? "block rounded-3xl bg-blue-600 p-5 text-white shadow-sm"
+      : variant === "green"
+        ? "block rounded-3xl bg-green-600 p-5 text-white shadow-sm"
+        : variant === "purple"
+          ? "block rounded-3xl bg-purple-600 p-5 text-white shadow-sm"
+          : "block rounded-3xl border border-slate-200 bg-white p-5 text-slate-950 shadow-sm";
+
+  const descriptionClassName =
+    variant === "default"
+      ? "mt-2 text-sm leading-6 text-slate-600"
+      : "mt-2 text-sm leading-6 text-white/85";
+
+  return (
+    <Link href={href} className={className}>
+      <p className="font-bold">{title}</p>
+      <p className={descriptionClassName}>{description}</p>
+    </Link>
+  );
+}
+
 export default function Home() {
   const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -64,17 +109,10 @@ export default function Home() {
           </h1>
 
           <p className="mt-4 text-base leading-7 text-slate-600">
-            Demo MVP za objavo opravil, ponudbe izvajalcev, admin preverjanje,
-            plačilo in ocene.
+            Objavi opravilo, prejmi ponudbe preverjenih izvajalcev, izberi
+            najboljšega in po končanem delu oddaj oceno.
           </p>
         </div>
-
-        <Link
-          href="/login"
-          className="mt-4 block rounded-2xl bg-slate-900 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-        >
-          {currentUserEmail ? "Moj račun / odjava" : "Prijava / registracija"}
-        </Link>
 
         {isLoading ? (
           <div className="mt-4 rounded-2xl bg-white p-4 text-sm font-medium text-slate-700 shadow-sm">
@@ -82,20 +120,10 @@ export default function Home() {
           </div>
         ) : null}
 
-        {currentUserEmail ? (
+        {currentUserEmail && profile ? (
           <div className="mt-4 rounded-2xl bg-green-50 p-4 text-sm font-medium text-green-700">
             <p>Prijavljen si kot: {currentUserEmail}</p>
-
-            {profile ? (
-              <p className="mt-1">
-                Vloga:{" "}
-                {profile.role === "customer"
-                  ? "Stranka"
-                  : profile.role === "provider"
-                    ? "Izvajalec"
-                    : "Admin"}
-              </p>
-            ) : null}
+            <p className="mt-1">Vloga: {getRoleLabel(profile.role)}</p>
           </div>
         ) : null}
 
@@ -105,32 +133,54 @@ export default function Home() {
           </div>
         ) : null}
 
+        <Link
+          href="/login"
+          className="mt-4 block rounded-2xl bg-slate-900 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+        >
+          {currentUserEmail ? "Moj račun / odjava" : "Prijava / registracija"}
+        </Link>
+
         {!currentUserEmail && !isLoading ? (
-          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
-            <p className="text-sm font-semibold text-blue-600">
-              Začni tukaj
-            </p>
+          <div className="mt-6 space-y-4">
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="text-sm font-semibold text-blue-600">
+                Začni tukaj
+              </p>
 
-            <h2 className="mt-1 text-xl font-bold text-slate-950">
-              Prijavi se ali ustvari račun
-            </h2>
+              <h2 className="mt-1 text-xl font-bold text-slate-950">
+                Prijavi se ali ustvari račun
+              </h2>
 
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Po prijavi bo aplikacija samodejno pokazala pravi pogled glede na
-              tvojo vlogo: stranka, izvajalec ali admin.
-            </p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">
+                Po prijavi bo aplikacija pokazala pravi pogled glede na tvojo
+                vlogo: stranka, izvajalec ali admin.
+              </p>
 
-            <Link
-              href="/login"
-              className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-            >
-              Prijava / registracija
-            </Link>
+              <Link
+                href="/login"
+                className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
+              >
+                Prijava / registracija
+              </Link>
+            </div>
+
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="text-sm font-semibold text-slate-500">
+                Kako deluje?
+              </p>
+
+              <div className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
+                <p>1. Stranka objavi opravilo.</p>
+                <p>2. Preverjeni izvajalci oddajo ponudbe.</p>
+                <p>3. Stranka izbere ponudbo in potrdi demo plačilo.</p>
+                <p>4. Izvajalec opravi delo, stranka potrdi in odda oceno.</p>
+              </div>
+            </div>
           </div>
         ) : null}
 
         {profile?.role === "customer" ? (
-          <div className="mt-6 space-y-3">
+          <div className="mt-6 space-y-4">
             <div>
               <p className="text-sm font-semibold text-blue-600">Stranka</p>
               <h2 className="mt-1 text-xl font-bold text-slate-950">
@@ -138,66 +188,73 @@ export default function Home() {
               </h2>
             </div>
 
-            <Link
+            <ActionLink
               href="/post-task"
-              className="block rounded-2xl bg-blue-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-            >
-              Objavi opravilo
-            </Link>
+              title="Objavi opravilo"
+              description="Opiši, kaj potrebuješ, določi lokacijo, budget in termin."
+              variant="blue"
+            />
 
-            <Link
+            <ActionLink
               href="/customer/tasks"
-              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
-            >
-              Moja opravila
-            </Link>
+              title="Moja opravila"
+              description="Spremljaj ponudbe, plačila, izvedbo in ocene."
+            />
 
-            <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
-              Stranka lahko objavi opravilo, pregleda ponudbe, izbere izvajalca,
-              plača in odda oceno.
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="font-bold text-slate-950">Kaj se zgodi potem?</p>
+
+              <div className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                <p>1. Izvajalci oddajo ponudbe.</p>
+                <p>2. Izbereš ponudbo, ki ti najbolj ustreza.</p>
+                <p>3. Po izvedbi potrdiš delo in oddaš oceno.</p>
+              </div>
             </div>
           </div>
         ) : null}
 
         {profile?.role === "provider" ? (
-          <div className="mt-6 space-y-3">
+          <div className="mt-6 space-y-4">
             <div>
               <p className="text-sm font-semibold text-green-600">Izvajalec</p>
               <h2 className="mt-1 text-xl font-bold text-slate-950">
-                Kaj želiš narediti?
+                Tvoj izvajalski pogled
               </h2>
             </div>
 
-            <Link
+            <ActionLink
               href="/tasks"
-              className="block rounded-2xl bg-green-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-            >
-              Poglej odprta opravila
-            </Link>
+              title="Poglej odprta opravila"
+              description="Filtriraj po mestu in kategoriji ter oddaj ponudbo."
+              variant="green"
+            />
 
-            <Link
+            <ActionLink
               href="/provider/tasks"
-              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
-            >
-              Moje ponudbe
-            </Link>
+              title="Moje delo"
+              description="Spremljaj oddane ponudbe, izbrana dela in statuse."
+            />
 
-            <Link
+            <ActionLink
               href="/provider"
-              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
-            >
-              Postani izvajalec
-            </Link>
+              title="Moj izvajalski profil"
+              description="Uredi javne podatke, kategorije in območje dela."
+            />
 
-            <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
-              Izvajalec lahko vidi odprta opravila, odda ponudbo in spremlja
-              svoje ponudbe.
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="font-bold text-slate-950">Kako do dela?</p>
+
+              <div className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                <p>1. Poglej odprta opravila.</p>
+                <p>2. Oddaj jasno ponudbo s ceno in sporočilom.</p>
+                <p>3. Če te stranka izbere, spremljaj delo v “Moje delo”.</p>
+              </div>
             </div>
           </div>
         ) : null}
 
         {profile?.role === "admin" ? (
-          <div className="mt-6 space-y-3">
+          <div className="mt-6 space-y-4">
             <div>
               <p className="text-sm font-semibold text-purple-600">Admin</p>
               <h2 className="mt-1 text-xl font-bold text-slate-950">
@@ -205,30 +262,33 @@ export default function Home() {
               </h2>
             </div>
 
-            <Link
+            <ActionLink
               href="/admin"
-              className="block rounded-2xl bg-purple-600 px-5 py-4 text-center text-base font-semibold text-white shadow-sm"
-            >
-              Odpri admin dashboard
-            </Link>
+              title="Admin dashboard"
+              description="Preglej izvajalce, opravila, ponudbe in statuse."
+              variant="purple"
+            />
 
-            <Link
+            <ActionLink
               href="/tasks"
-              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
-            >
-              Poglej odprta opravila
-            </Link>
+              title="Odprta opravila"
+              description="Poglej trenutno odprta opravila na platformi."
+            />
 
-            <Link
+            <ActionLink
               href="/providers"
-              className="block rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center text-base font-semibold text-slate-900 shadow-sm"
-            >
-              Poglej odobrene izvajalce
-            </Link>
+              title="Odobreni izvajalci"
+              description="Preglej javne profile izvajalcev in ocene."
+            />
 
-            <div className="rounded-2xl bg-slate-100 p-4 text-sm leading-6 text-slate-600">
-              Admin lahko odobri izvajalce, spremlja opravila, ponudbe in
-              stanje platforme.
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="font-bold text-slate-950">Admin naloge</p>
+
+              <div className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+                <p>1. Preveri čakajoče izvajalce.</p>
+                <p>2. Spremljaj opravila in ponudbe.</p>
+                <p>3. Preveri, da je platformni flow zdrav.</p>
+              </div>
             </div>
           </div>
         ) : null}

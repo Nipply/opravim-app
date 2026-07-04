@@ -46,24 +46,24 @@ export default function MakeOfferPage() {
       }
 
       const { data: profileData, error: profileError } = await supabase
-  .from("profiles")
-  .select("role")
-  .eq("id", userData.user.id)
-  .single();
+        .from("profiles")
+        .select("role")
+        .eq("id", userData.user.id)
+        .single();
 
-if (profileError || !profileData) {
-  setErrorMessage("Tvoj profil ni bil najden.");
-  setIsLoading(false);
-  return;
-}
+      if (profileError || !profileData) {
+        setErrorMessage("Tvoj profil ni bil najden.");
+        setIsLoading(false);
+        return;
+      }
 
-setUserRole(profileData.role);
+      setUserRole(profileData.role);
 
-if (profileData.role !== "provider") {
-  setErrorMessage("Ponudbo lahko odda samo uporabnik z vlogo izvajalec.");
-  setIsLoading(false);
-  return;
-}
+      if (profileData.role !== "provider") {
+        setErrorMessage("Ponudbo lahko odda samo uporabnik z vlogo izvajalec.");
+        setIsLoading(false);
+        return;
+      }
 
       const { data: taskData, error: taskError } = await supabase
         .from("tasks")
@@ -101,11 +101,33 @@ if (profileData.role !== "provider") {
     loadPageData();
   }, [taskId]);
 
+  function handlePriceChange(value: string) {
+  const normalizedValue = value.replace(",", ".");
+
+  const cleanedValue = normalizedValue
+    .replace(/[^0-9.]/g, "")
+    .replace(/(\..*)\./g, "$1");
+
+  const [wholePart, decimalPart] = cleanedValue.split(".");
+
+  if (decimalPart !== undefined) {
+    setPrice(`${wholePart}.${decimalPart.slice(0, 2)}`);
+    return;
+  }
+
+  setPrice(wholePart);
+}
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!provider || !task) {
       setErrorMessage("Manjkajo podatki za oddajo ponudbe.");
+      return;
+    }
+
+    if (!price) {
+      setErrorMessage("Vnesi ceno ponudbe kot številko.");
       return;
     }
 
@@ -121,16 +143,16 @@ if (profileData.role !== "provider") {
     });
 
     if (error) {
-  if (error.code === "23505") {
-    setErrorMessage("Za to opravilo si že oddal ponudbo.");
-  } else {
-    setErrorMessage("Ponudbe ni bilo mogoče oddati.");
-    console.error(error);
-  }
+      if (error.code === "23505") {
+        setErrorMessage("Za to opravilo si že oddal ponudbo.");
+      } else {
+        setErrorMessage("Ponudbe ni bilo mogoče oddati.");
+        console.error(error);
+      }
 
-  setIsSubmitting(false);
-  return;
-}
+      setIsSubmitting(false);
+      return;
+    }
 
     router.push(`/tasks/${task.id}`);
     router.refresh();
@@ -176,7 +198,7 @@ if (profileData.role !== "provider") {
             <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
 
             <p className="mt-1 text-sm font-semibold text-slate-900">
-              Budget: {task.budget}
+              Budget: {task.budget} €
             </p>
           </div>
         ) : null}
@@ -204,13 +226,13 @@ if (profileData.role !== "provider") {
         ) : null}
 
         {errorMessage && !provider ? (
-  <Link
-    href="/"
-    className="mt-4 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
-  >
-    Nazaj na moj pogled
-  </Link>
-) : null}
+          <Link
+            href="/"
+            className="mt-4 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+          >
+            Nazaj na moj pogled
+          </Link>
+        ) : null}
 
         {provider && task ? (
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
@@ -219,13 +241,24 @@ if (profileData.role !== "provider") {
                 Cena ponudbe
               </label>
 
-              <input
-                value={price}
-                onChange={(event) => setPrice(event.target.value)}
-                required
-                placeholder="npr. 85 €"
-                className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
-              />
+              <div className="mt-2 flex items-center rounded-2xl border border-slate-200 bg-white px-4 py-4 focus-within:border-blue-500">
+                <input
+                  value={price}
+                  onChange={(event) => handlePriceChange(event.target.value)}
+                  required
+                  inputMode="numeric"
+                  placeholder="npr. 85"
+                  className="w-full bg-transparent text-slate-900 outline-none"
+                />
+
+                <span className="ml-3 text-sm font-semibold text-slate-500">
+                  €
+                </span>
+              </div>
+
+              <p className="mt-2 text-xs text-slate-500">
+                Vpiši samo številko. Znak € app doda sam.
+              </p>
             </div>
 
             <div>
@@ -238,7 +271,7 @@ if (profileData.role !== "provider") {
                 onChange={(event) => setMessage(event.target.value)}
                 required
                 rows={5}
-                placeholder="Npr. Lahko pridem jutri popoldne. Cena vključuje prihod in delo."
+                placeholder="Napiši, kdaj lahko prideš, kaj je vključeno v ceno in ali imaš kakšne izkušnje s takim delom."
                 className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
               />
             </div>

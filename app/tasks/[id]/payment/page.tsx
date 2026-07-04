@@ -41,6 +41,20 @@ function getOfferProvider(offer: AcceptedOffer) {
   return offer.provider_profiles;
 }
 
+function formatEuroPrice(value: string) {
+  if (!value) {
+    return "";
+  }
+
+  const numberValue = Number(value);
+
+  if (Number.isNaN(numberValue)) {
+    return `${value} €`;
+  }
+
+  return `${numberValue.toFixed(2).replace(".", ",")} €`;
+}
+
 export default function PaymentPage() {
   const params = useParams<{ id: string }>();
   const taskId = params.id;
@@ -230,7 +244,7 @@ export default function PaymentPage() {
         <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-600">Cena ponudbe</p>
-            <p className="font-bold text-slate-950">{offer.price} €</p>
+            <p className="font-bold text-slate-950">{formatEuroPrice(offer.price)}</p>
           </div>
 
           <div className="mt-3 flex items-center justify-between">
@@ -241,7 +255,7 @@ export default function PaymentPage() {
           <div className="mt-4 border-t border-slate-100 pt-4">
             <div className="flex items-center justify-between">
               <p className="font-semibold text-slate-950">Za plačilo</p>
-              <p className="text-xl font-bold text-slate-950">{offer.price} €</p>
+              <p className="text-xl font-bold text-slate-950">{formatEuroPrice(offer.price)}</p>
             </div>
           </div>
         </div>

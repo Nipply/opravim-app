@@ -97,6 +97,20 @@ const providerGroups = [
   },
 ];
 
+function formatEuroPrice(value: string) {
+  if (!value) {
+    return "";
+  }
+
+  const numberValue = Number(value);
+
+  if (Number.isNaN(numberValue)) {
+    return `${value} €`;
+  }
+
+  return `${numberValue.toFixed(2).replace(".", ",")} €`;
+}
+
 function getOfferTask(offer: Offer) {
   if (Array.isArray(offer.tasks)) {
     return offer.tasks[0] || null;
@@ -123,8 +137,8 @@ function OfferCard({ offer }: { offer: Offer }) {
         </div>
 
         <p className="font-bold text-slate-950">
-          {task?.budget ? `${task.budget} €` : offer.price}
-        </p>
+  {formatEuroPrice(offer.price)}
+</p>
       </div>
 
       <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">

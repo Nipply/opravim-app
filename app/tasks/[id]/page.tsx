@@ -52,6 +52,20 @@ function getOfferProvider(offer: Offer) {
   return offer.provider_profiles;
 }
 
+function formatEuroPrice(value: string) {
+  if (!value) {
+    return "";
+  }
+
+  const numberValue = Number(value);
+
+  if (Number.isNaN(numberValue)) {
+    return `${value} €`;
+  }
+
+  return `${numberValue.toFixed(2).replace(".", ",")} €`;
+}
+
 export default function TaskPage() {
   const params = useParams<{ id: string }>();
   const taskId = params.id;
@@ -421,8 +435,8 @@ export default function TaskPage() {
                       </div>
 
                       <p className="text-lg font-bold text-slate-950">
-                        {offer.price}
-                      </p>
+  {formatEuroPrice(offer.price)}
+</p>
                     </div>
 
                     <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">

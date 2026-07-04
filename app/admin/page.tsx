@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ProviderAdminActions } from "../../components/ProviderAdminActions";
 import { supabase } from "../../lib/supabase";
 import { formatEuroPrice } from "../lib/formatters";
+import { getOfferStatusLabel, getTaskStatusLabel, getProviderStatusLabel } from "../lib/statusLabels";
 
 type ProviderProfile = {
   id: string;
@@ -47,29 +48,6 @@ type UserRole = "customer" | "provider" | "admin";
 type UserProfile = {
   id: string;
   role: UserRole;
-};
-
-const providerStatusLabels: Record<string, string> = {
-  pending: "Čaka pregled",
-  approved: "Odobren",
-  rejected: "Zavrnjen",
-};
-
-const taskStatusLabels: Record<string, string> = {
-  published: "Odprto",
-  assigned: "Čaka plačilo",
-  paid: "Plačano",
-  in_progress: "V izvajanju",
-  completed: "Čaka potrditev",
-  confirmed: "Čaka oceno",
-  reviewed: "Zaključeno",
-  cancelled: "Preklicano",
-};
-
-const offerStatusLabels: Record<string, string> = {
-  pending: "Čaka",
-  accepted: "Sprejeta",
-  rejected: "Zavrnjena",
 };
 
 const taskStatusGroups = [
@@ -417,16 +395,20 @@ export default function AdminPage() {
             Izvajalci po statusih
           </h2>
 
-          <div className="mt-4 space-y-3">
-            {providerStatusGroups.map((status) => (
-              <StatusRow
-                key={status}
-                status={status}
-                label={providerStatusLabels[status] || status}
-                count={providerStatusCounts[status] || 0}
-              />
-            ))}
-          </div>
+          <h2 className="mt-1 text-xl font-bold text-slate-950">
+  Izvajalci po statusih
+</h2>
+
+<div className="mt-4 space-y-3">
+  {providerStatusGroups.map((status) => (
+    <StatusRow
+      key={status}
+      status={status}
+      label={getProviderStatusLabel(status)}
+      count={providerStatusCounts[status] || 0}
+    />
+  ))}
+</div>
         </div>
 
         <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm">
@@ -441,7 +423,7 @@ export default function AdminPage() {
               <StatusRow
                 key={status}
                 status={status}
-                label={taskStatusLabels[status] || status}
+                label={getTaskStatusLabel(status)}
                 count={taskStatusCounts[status] || 0}
               />
             ))}
@@ -460,7 +442,7 @@ export default function AdminPage() {
               <StatusRow
                 key={status}
                 status={status}
-                label={offerStatusLabels[status] || status}
+                label={getOfferStatusLabel(status)}
                 count={offerStatusCounts[status] || 0}
               />
             ))}
@@ -504,7 +486,7 @@ export default function AdminPage() {
 
                   <div className="mt-4 flex items-center justify-between">
                     <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                      {taskStatusLabels[task.status] || task.status}
+                      {getTaskStatusLabel(task.status)}
                     </span>
 
                     <Link
@@ -554,7 +536,7 @@ export default function AdminPage() {
                     </div>
 
                     <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                      {offerStatusLabels[offer.status] || offer.status}
+                      {getOfferStatusLabel(offer.status)}
                     </span>
                   </div>
 

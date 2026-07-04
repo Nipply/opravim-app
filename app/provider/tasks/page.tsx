@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 import { formatEuroPrice } from "../../lib/formatters";
+import { getOfferStatusLabel, getTaskStatusLabel } from "../../lib/statusLabels";
 
 type Task = {
   id: string;
@@ -29,23 +30,6 @@ type ProviderProfile = {
   id: string;
   company_name: string;
   status: string;
-};
-
-const offerStatusLabels: Record<string, string> = {
-  pending: "Čaka",
-  accepted: "Sprejeta",
-  rejected: "Zavrnjena",
-};
-
-const taskStatusLabels: Record<string, string> = {
-  published: "Odprto",
-  assigned: "Čaka plačilo",
-  paid: "Plačano",
-  in_progress: "V izvajanju",
-  completed: "Čaka potrditev stranke",
-  confirmed: "Potrjeno",
-  reviewed: "Zaključeno",
-  cancelled: "Preklicano",
 };
 
 const providerGroups = [
@@ -136,12 +120,12 @@ function OfferCard({ offer }: { offer: Offer }) {
       <div className="mt-5 flex items-center justify-between gap-3">
         <div className="space-y-2">
           <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-            Ponudba: {offerStatusLabels[offer.status] || offer.status}
+            Ponudba: {getOfferStatusLabel(offer.status)}
           </span>
 
           {task ? (
             <span className="ml-2 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-              Task: {taskStatusLabels[task.status] || task.status}
+              Task: {getTaskStatusLabel(task.status)}
             </span>
           ) : null}
         </div>

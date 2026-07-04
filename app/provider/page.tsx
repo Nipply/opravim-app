@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import { getProviderStatusLabel } from "../lib/statusLabels";
 
 type ProviderProfile = {
   id: string;
@@ -42,12 +43,6 @@ const cityOptions = [
 ];
 
 const radiusOptions = ["5", "10", "20", "30", "50"];
-
-const statusLabels: Record<string, string> = {
-  pending: "V pregledu",
-  approved: "Odobren",
-  rejected: "Zavrnjen",
-};
 
 function parseServiceArea(serviceArea: string) {
   const match = serviceArea.match(/^(.+) \+ (\d+) km okolica$/);
@@ -367,8 +362,7 @@ export default function ProviderPage() {
   }
 
   if (existingProfile) {
-    const statusLabel =
-      statusLabels[existingProfile.status] || existingProfile.status;
+   const statusLabel = getProviderStatusLabel(existingProfile.status);
 
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-8">

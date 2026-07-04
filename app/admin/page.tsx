@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProviderAdminActions } from "../../components/ProviderAdminActions";
 import { supabase } from "../../lib/supabase";
-import { formatEuroPrice } from "../lib/formatters";
+import { formatEuroPrice, formatDate } from "../lib/formatters";
 import { getOfferStatusLabel, getTaskStatusLabel, getProviderStatusLabel } from "../lib/statusLabels";
 
 type ProviderProfile = {
@@ -366,11 +366,12 @@ export default function AdminPage() {
                   </div>
 
                   <div className="mt-4 space-y-2 text-sm text-slate-600">
-                    <p>🏷️ {provider.categories}</p>
-                    <p>📍 {provider.service_area}</p>
-                    <p>🧾 Davčna: {provider.tax_number}</p>
-                    <p>🏢 Matična: {provider.registration_number}</p>
-                  </div>
+  <p>🏷️ {provider.categories}</p>
+  <p>📍 {provider.service_area}</p>
+  <p>🗓️ Prijava: {formatDate(provider.created_at)}</p>
+  <p>🧾 Davčna: {provider.tax_number}</p>
+  <p>🏢 Matična: {provider.registration_number}</p>
+</div>
 
                   <div className="mt-4 rounded-2xl bg-slate-50 p-4">
                     <p className="text-sm leading-6 text-slate-700">
@@ -394,10 +395,6 @@ export default function AdminPage() {
           <h2 className="mt-1 text-xl font-bold text-slate-950">
             Izvajalci po statusih
           </h2>
-
-          <h2 className="mt-1 text-xl font-bold text-slate-950">
-  Izvajalci po statusih
-</h2>
 
 <div className="mt-4 space-y-3">
   {providerStatusGroups.map((status) => (
@@ -476,9 +473,16 @@ export default function AdminPage() {
                       <h3 className="font-bold text-slate-950">{task.title}</h3>
 
                       <p className="mt-1 text-sm text-slate-600">
-                        {task.location}
-                      </p>
-                      <p>📅 {task.preferred_time || "Termin po dogovoru"}</p>
+  📍 {task.location}
+</p>
+
+<p className="mt-1 text-sm text-slate-600">
+  📅 {task.preferred_time || "Termin po dogovoru"}
+</p>
+
+<p className="mt-1 text-sm text-slate-500">
+  🗓️ Objavljeno: {formatDate(task.created_at)}
+</p>
                     </div>
 
                     <p className="font-bold text-slate-950">{formatEuroPrice(task.budget)}</p>
@@ -531,8 +535,12 @@ export default function AdminPage() {
                       </h3>
 
                       <p className="mt-1 break-all text-xs text-slate-500">
-                        Task: {offer.task_id}
-                      </p>
+  Task: {offer.task_id}
+</p>
+
+<p className="mt-1 text-xs text-slate-500">
+  🗓️ Oddano: {formatDate(offer.created_at)}
+</p>
                     </div>
 
                     <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">

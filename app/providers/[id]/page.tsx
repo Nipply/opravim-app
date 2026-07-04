@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
+import { formatDate } from "../../lib/formatters";
 
 type ProviderPageProps = {
   params: Promise<{
@@ -43,14 +44,6 @@ function formatRating(rating: number | null) {
   }
 
   return rating.toFixed(1);
-}
-
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("sl-SI", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(date));
 }
 
 function renderStars(rating: number) {

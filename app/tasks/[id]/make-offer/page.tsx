@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { formatEuroPrice } from "../../../lib/formatters";
+import { getProviderStatusLabel } from "../../../lib/statusLabels";
 
 type Task = {
   id: string;
@@ -103,21 +104,21 @@ export default function MakeOfferPage() {
   }, [taskId]);
 
   function handlePriceChange(value: string) {
-  const normalizedValue = value.replace(",", ".");
+    const normalizedValue = value.replace(",", ".");
 
-  const cleanedValue = normalizedValue
-    .replace(/[^0-9.]/g, "")
-    .replace(/(\..*)\./g, "$1");
+    const cleanedValue = normalizedValue
+      .replace(/[^0-9.]/g, "")
+      .replace(/(\..*)\./g, "$1");
 
-  const [wholePart, decimalPart] = cleanedValue.split(".");
+    const [wholePart, decimalPart] = cleanedValue.split(".");
 
-  if (decimalPart !== undefined) {
-    setPrice(`${wholePart}.${decimalPart.slice(0, 2)}`);
-    return;
+    if (decimalPart !== undefined) {
+      setPrice(`${wholePart}.${decimalPart.slice(0, 2)}`);
+      return;
+    }
+
+    setPrice(wholePart);
   }
-
-  setPrice(wholePart);
-}
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -177,8 +178,8 @@ export default function MakeOfferPage() {
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            Ponudbo lahko odda samo prijavljen uporabnik z odobrenim izvajalskim
-            profilom.
+            Dobra ponudba pomaga stranki razumeti ceno, obseg dela in kdaj lahko
+            začneš.
           </p>
         </div>
 
@@ -215,8 +216,27 @@ export default function MakeOfferPage() {
             </h2>
 
             <p className="mt-2 text-sm font-semibold text-green-600">
-              Approved
+              {getProviderStatusLabel(provider.status)}
             </p>
+          </div>
+        ) : null}
+
+        {provider && task ? (
+          <div className="mt-4 rounded-3xl bg-green-50 p-5">
+            <p className="text-sm font-semibold text-green-700">
+              Nasvet za dobro ponudbo
+            </p>
+
+            <h2 className="mt-1 text-xl font-bold text-green-950">
+              Povej stranki, kaj točno dobi.
+            </h2>
+
+            <div className="mt-3 space-y-2 text-sm leading-6 text-green-800">
+              <p>• kaj je vključeno v ceno</p>
+              <p>• kdaj lahko začneš</p>
+              <p>• koliko časa približno traja delo</p>
+              <p>• ali so material, potni stroški ali dodatki vključeni</p>
+            </div>
           </div>
         ) : null}
 
@@ -247,8 +267,8 @@ export default function MakeOfferPage() {
                   value={price}
                   onChange={(event) => handlePriceChange(event.target.value)}
                   required
-                  inputMode="numeric"
-                  placeholder="npr. 85"
+                  inputMode="decimal"
+                  placeholder="npr. 85 ali 85,50"
                   className="w-full bg-transparent text-slate-900 outline-none"
                 />
 
@@ -257,8 +277,8 @@ export default function MakeOfferPage() {
                 </span>
               </div>
 
-              <p className="mt-2 text-xs text-slate-500">
-                Vpiši samo številko. Znak € app doda sam.
+              <p className="mt-2 text-xs leading-5 text-slate-500">
+                Vpiši končno ceno ponudbe. Znak € app doda sam.
               </p>
             </div>
 
@@ -271,10 +291,22 @@ export default function MakeOfferPage() {
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 required
-                rows={5}
-                placeholder="Napiši, kdaj lahko prideš, kaj je vključeno v ceno in ali imaš kakšne izkušnje s takim delom."
+                rows={6}
+                placeholder="Primer: Pozdravljeni, delo lahko opravim ta teden. V ceno je vključeno delo in osnovni material. Pred začetkom bi si ogledal stanje in potrdil podrobnosti."
                 className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
               />
+
+              <div className="mt-3 rounded-2xl bg-white p-4 text-xs leading-5 text-slate-500 shadow-sm">
+                <p className="font-semibold text-slate-700">
+                  Primer dobre ponudbe:
+                </p>
+
+                <p className="mt-2">
+                  “Pozdravljeni, delo lahko opravim v petek dopoldne. V ceno je
+                  vključeno delo, prihod na lokacijo in osnovni material. Delo
+                  običajno traja približno 2 uri.”
+                </p>
+              </div>
             </div>
 
             <button

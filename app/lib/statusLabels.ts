@@ -16,9 +16,9 @@ export const providerStatusLabels: Record<string, string> = {
 };
 
 export const offerStatusLabels: Record<string, string> = {
-  pending: "Čaka",
-  accepted: "Sprejeta",
-  rejected: "Zavrnjena",
+  pending: "Poslana ponudba",
+  accepted: "Sprejeta ponudbna",
+  rejected: "Zavrnjena ponudba",
 };
 
 export function getTaskStatusLabel(status: string) {

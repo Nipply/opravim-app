@@ -9,6 +9,14 @@ type ReviewFormProps = {
   providerId: string;
 };
 
+const ratingLabels: Record<number, string> = {
+  1: "Slabo",
+  2: "Pod pričakovanji",
+  3: "V redu",
+  4: "Zelo dobro",
+  5: "Odlično",
+};
+
 export function ReviewForm({ taskId, providerId }: ReviewFormProps) {
   const router = useRouter();
 
@@ -46,7 +54,7 @@ export function ReviewForm({ taskId, providerId }: ReviewFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-      <div>
+      <div className="rounded-3xl bg-white p-5 shadow-sm">
         <label className="text-sm font-semibold text-slate-900">Ocena</label>
 
         <div className="mt-3 grid grid-cols-5 gap-2">
@@ -55,10 +63,10 @@ export function ReviewForm({ taskId, providerId }: ReviewFormProps) {
               key={value}
               type="button"
               onClick={() => setRating(value)}
-              className={`rounded-2xl px-4 py-3 text-sm font-bold ${
+              className={`rounded-2xl px-3 py-3 text-sm font-bold ${
                 rating === value
                   ? "bg-blue-600 text-white"
-                  : "bg-white text-slate-900"
+                  : "bg-slate-100 text-slate-900"
               }`}
             >
               {value}
@@ -66,24 +74,42 @@ export function ReviewForm({ taskId, providerId }: ReviewFormProps) {
           ))}
         </div>
 
-        <p className="mt-2 text-sm text-slate-600">
-          Izbrana ocena: {rating}/5
+        <p className="mt-3 text-sm font-semibold text-slate-900">
+          {rating}/5 — {ratingLabels[rating]}
+        </p>
+
+        <p className="mt-1 text-sm leading-6 text-slate-600">
+          Izberi oceno, ki najbolje opiše tvojo izkušnjo z izvajalcem.
         </p>
       </div>
 
-      <div>
+      <div className="rounded-3xl bg-white p-5 shadow-sm">
         <label className="text-sm font-semibold text-slate-900">
           Komentar
         </label>
+
+        <p className="mt-1 text-sm leading-6 text-slate-600">
+          Napiši kratek komentar, ki bo drugim strankam pomagal razumeti, kako
+          je delo potekalo.
+        </p>
 
         <textarea
           value={comment}
           onChange={(event) => setComment(event.target.value)}
           required
-          rows={5}
-          placeholder="Npr. Izvajalec je prišel pravočasno in delo dobro opravil."
-          className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
+          rows={6}
+          placeholder="Npr. Izvajalec je prišel pravočasno, jasno komuniciral in delo dobro opravil. Priporočam."
+          className="mt-3 w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-slate-900 outline-none focus:border-blue-500"
         />
+
+        <div className="mt-3 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-500">
+          <p className="font-semibold text-slate-700">Dober komentar omeni:</p>
+
+          <p className="mt-2">
+            kakovost dela, točnost, komunikacijo in ali bi izvajalca priporočil
+            drugim.
+          </p>
+        </div>
       </div>
 
       {errorMessage ? (

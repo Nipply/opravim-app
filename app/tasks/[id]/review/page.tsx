@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import { getTaskStatusLabel } from "../../../lib/statusLabels";
 import { ReviewForm } from "./ReviewForm";
 
 type Task = {
@@ -155,6 +156,17 @@ export default function ReviewPage() {
             <p className="text-sm font-semibold text-red-600">
               {errorMessage || "Izbranega izvajalca ni bilo mogoče najti."}
             </p>
+
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Oceno lahko oddaš samo za potrjeno opravilo z izbranim izvajalcem.
+            </p>
+
+            <Link
+              href={`/tasks/${task.id}`}
+              className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+            >
+              Nazaj na opravilo
+            </Link>
           </div>
         </section>
       </main>
@@ -177,12 +189,29 @@ export default function ReviewPage() {
           <p className="text-sm font-semibold text-blue-600">Ocena</p>
 
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
-            Oddaj oceno
+            Oceni opravljeno delo
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            Oceni izvajalca po zaključenem delu.
+            Tvoja ocena pomaga drugim strankam izbrati zanesljive izvajalce.
           </p>
+        </div>
+
+        <div className="mt-6 rounded-3xl bg-blue-50 p-5">
+          <p className="text-sm font-semibold text-blue-800">
+            Pred oddajo ocene
+          </p>
+
+          <h2 className="mt-1 text-xl font-bold text-blue-950">
+            Oceni celotno izkušnjo.
+          </h2>
+
+          <div className="mt-3 space-y-2 text-sm leading-6 text-blue-700">
+            <p>• ali je bil izvajalec pravočasen</p>
+            <p>• ali je delo opravil kakovostno</p>
+            <p>• ali je bila komunikacija jasna</p>
+            <p>• ali bi ga priporočil drugim strankam</p>
+          </div>
         </div>
 
         <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
@@ -192,11 +221,16 @@ export default function ReviewPage() {
             {task.title}
           </h2>
 
-          <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
+          <div className="mt-3 space-y-2 text-sm text-slate-600">
+            <p>📍 {task.location}</p>
+            <p>📌 Status: {getTaskStatusLabel(task.status)}</p>
+          </div>
         </div>
 
         <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">
-          <p className="text-sm font-semibold text-slate-500">Izvajalec</p>
+          <p className="text-sm font-semibold text-slate-500">
+            Izbrani izvajalec
+          </p>
 
           <h2 className="mt-1 text-xl font-bold text-slate-950">
             {provider?.company_name || "Izvajalec"}

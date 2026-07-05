@@ -73,9 +73,21 @@ export default function PostTaskPage() {
   }
 
   function handleBudgetChange(value: string) {
-    const onlyNumbers = value.replace(/\D/g, "");
-    setBudget(onlyNumbers);
+  const normalizedValue = value.replace(",", ".");
+
+  const cleanedValue = normalizedValue
+    .replace(/[^0-9.]/g, "")
+    .replace(/(\..*)\./g, "$1");
+
+  const [wholePart, decimalPart] = cleanedValue.split(".");
+
+  if (decimalPart !== undefined) {
+    setBudget(`${wholePart}.${decimalPart.slice(0, 2)}`);
+    return;
   }
+
+  setBudget(wholePart);
+}
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -210,8 +222,26 @@ export default function PostTaskPage() {
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-            Opiši, kaj potrebuješ, in izvajalci ti bodo lahko poslali ponudbe.
+            Bolj jasen opis pomeni boljše ponudbe. Napiši, kaj potrebuješ, kje
+            je delo in kaj je zate pomembno.
           </p>
+        </div>
+
+        <div className="mt-6 rounded-3xl bg-blue-50 p-5">
+          <p className="text-sm font-semibold text-blue-800">
+            Dober opis vključuje
+          </p>
+
+          <h2 className="mt-1 text-xl font-bold text-blue-950">
+            Pomagaj izvajalcu oceniti delo.
+          </h2>
+
+          <div className="mt-3 space-y-2 text-sm leading-6 text-blue-700">
+            <p>• kaj točno je treba narediti</p>
+            <p>• približno velikost ali količino dela</p>
+            <p>• dostop, posebnosti ali omejitve</p>
+            <p>• ali imaš material oziroma opremo že pripravljeno</p>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -229,10 +259,14 @@ export default function PostTaskPage() {
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="npr. Košnja trave"
+              placeholder="npr. Košnja trave za hišo"
               className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500"
               required
             />
+
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Naj bo kratek in konkreten, da izvajalci takoj razumejo opravilo.
+            </p>
           </div>
 
           <div>
@@ -240,24 +274,40 @@ export default function PostTaskPage() {
               htmlFor="description"
               className="block text-sm font-semibold text-slate-900"
             >
-              Opis
+              Opis opravila
             </label>
 
             <textarea
               id="description"
               name="description"
-              rows={5}
+              rows={6}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Opiši opravilo, velikost, dostop, posebnosti ..."
+              placeholder="Primer: Potrebujem košnjo trave okoli hiše. Površina je približno 300 m². Dostop je enostaven, parkiranje je možno pred hišo. Kosilnice nimam, zato naj izvajalec prinese svojo opremo."
               className="mt-2 w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500"
               required
             />
+
+            <div className="mt-3 rounded-2xl bg-white p-4 text-xs leading-5 text-slate-500 shadow-sm">
+              <p className="font-semibold text-slate-700">
+                Primer dobrega opisa:
+              </p>
+
+              <p className="mt-2">
+                “Potrebujem montažo omare v spalnici. Omara je že dostavljena,
+                navodila so priložena. Delo bi želel opraviti ta teden, orodja
+                nimam.”
+              </p>
+            </div>
           </div>
 
           <div>
             <p className="block text-sm font-semibold text-slate-900">
               Kategorije
+            </p>
+
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              Izbereš lahko več kategorij, če opravilo spada v več področij.
             </p>
 
             <div className="mt-3 space-y-3">
@@ -307,6 +357,10 @@ export default function PostTaskPage() {
                 </option>
               ))}
             </select>
+
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Izvajalci bodo po mestu lažje našli opravila v svojem območju.
+            </p>
           </div>
 
           {city === "Drugo" ? (
@@ -357,6 +411,10 @@ export default function PostTaskPage() {
                 </option>
               ))}
             </select>
+
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Termin pomaga izvajalcem oceniti, ali se lahko odzovejo pravočasno.
+            </p>
           </div>
 
           <div>
@@ -372,10 +430,10 @@ export default function PostTaskPage() {
                 id="budget"
                 name="budget"
                 type="text"
-                inputMode="numeric"
+                inputMode="decimal"
                 value={budget}
                 onChange={(event) => handleBudgetChange(event.target.value)}
-                placeholder="npr. 80"
+                placeholder="npr. 80 ali 80,50"
                 className="w-full bg-transparent text-slate-900 outline-none"
                 required
               />
@@ -385,9 +443,10 @@ export default function PostTaskPage() {
               </span>
             </div>
 
-            <p className="mt-2 text-xs text-slate-500">
-              Vpiši samo številko. Znak € app doda sam.
-            </p>
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+  Vpiši okvirni znesek. Uporabiš lahko tudi cente, npr. 80,50.
+  Izvajalci lahko vseeno oddajo svojo ponudbo glede na obseg dela.
+</p>
           </div>
 
           {errorMessage ? (
@@ -401,7 +460,7 @@ export default function PostTaskPage() {
             disabled={isSubmitting}
             className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-base font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:bg-slate-300"
           >
-            {isSubmitting ? "Objavljam..." : "Objavi opravilo"}
+            {isSubmitting ? "Objavljam..." : "Objavi opravilo in začni zbirati ponudbe"}
           </button>
         </form>
       </section>

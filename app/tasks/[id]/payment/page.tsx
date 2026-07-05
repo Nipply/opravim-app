@@ -43,7 +43,6 @@ function getOfferProvider(offer: AcceptedOffer) {
   return offer.provider_profiles;
 }
 
-
 export default function PaymentPage() {
   const params = useParams<{ id: string }>();
   const taskId = params.id;
@@ -158,9 +157,16 @@ export default function PaymentPage() {
             </p>
 
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Najprej moraš izbrati eno ponudbo, šele potem lahko nadaljuješ na
+              Najprej moraš izbrati eno ponudbo. Šele potem lahko nadaljuješ na
               plačilo.
             </p>
+
+            <Link
+              href={`/tasks/${task.id}`}
+              className="mt-5 block rounded-2xl bg-blue-600 px-5 py-4 text-center text-sm font-semibold text-white"
+            >
+              Nazaj na opravilo
+            </Link>
           </div>
         </section>
       </main>
@@ -183,24 +189,30 @@ export default function PaymentPage() {
           <p className="text-sm font-semibold text-blue-600">Plačilo</p>
 
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
-            Varno plačilo
+            Potrdi demo plačilo
           </h1>
 
           <p className="mt-3 text-base leading-7 text-slate-600">
-  To je demo plačilni korak. Denar se trenutno ne prenese nikamor.
-  V pravi verziji bo tukaj marketplace payment provider.
-</p>
+            To je zadnji demo korak pred začetkom dela. Po potrditvi se bo
+            opravilo premaknilo v status plačano.
+          </p>
         </div>
-<div className="mt-6 rounded-3xl bg-yellow-50 p-5 shadow-sm">
-  <p className="font-semibold text-yellow-800">
-    Demo plačilo
-  </p>
 
-  <p className="mt-2 text-sm leading-6 text-yellow-700">
-    S klikom na “Plačaj demo” se opravilo samo premakne v status paid.
-    Pravo plačilo še ni vključeno.
-  </p>
-</div>
+        <div className="mt-6 rounded-3xl bg-yellow-50 p-5 shadow-sm">
+          <p className="text-sm font-semibold text-yellow-800">
+            Demo plačilo — brez prenosa denarja
+          </p>
+
+          <h2 className="mt-1 text-xl font-bold text-yellow-950">
+            Denar se trenutno ne prenese nikamor.
+          </h2>
+
+          <p className="mt-3 text-sm leading-6 text-yellow-800">
+            S klikom na “Plačaj demo” aplikacija samo spremeni status opravila v
+            plačano. V pravi verziji bo tukaj marketplace payment provider.
+          </p>
+        </div>
+
         <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
           <p className="text-sm font-semibold text-slate-500">Opravilo</p>
 
@@ -208,13 +220,15 @@ export default function PaymentPage() {
             {task.title}
           </h2>
 
-          <p className="mt-2 text-sm text-slate-600">📍 {task.location}</p>
-          <p className="mt-2 text-sm text-slate-600">Status: {getTaskStatusLabel(task.status)}</p>
+          <div className="mt-3 space-y-2 text-sm text-slate-600">
+            <p>📍 {task.location}</p>
+            <p>📌 Status: {getTaskStatusLabel(task.status)}</p>
+          </div>
         </div>
 
         <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">
           <p className="text-sm font-semibold text-slate-500">
-            Izbrani izvajalec
+            Izbrana ponudba
           </p>
 
           <h2 className="mt-1 text-xl font-bold text-slate-950">
@@ -231,21 +245,56 @@ export default function PaymentPage() {
         </div>
 
         <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-600">Cena ponudbe</p>
-            <p className="font-bold text-slate-950">{formatEuroPrice(offer.price)}</p>
-          </div>
+          <p className="text-sm font-semibold text-slate-500">
+            Povzetek plačila
+          </p>
 
-          <div className="mt-3 flex items-center justify-between">
-            <p className="text-sm text-slate-600">Platform fee</p>
-            <p className="font-bold text-slate-950">Kasneje</p>
-          </div>
-
-          <div className="mt-4 border-t border-slate-100 pt-4">
-            <div className="flex items-center justify-between">
-              <p className="font-semibold text-slate-950">Za plačilo</p>
-              <p className="text-xl font-bold text-slate-950">{formatEuroPrice(offer.price)}</p>
+          <div className="mt-4 space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm text-slate-600">Cena ponudbe</p>
+              <p className="font-bold text-slate-950">
+                {formatEuroPrice(offer.price)}
+              </p>
             </div>
+
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm text-slate-600">Platform fee</p>
+              <p className="font-bold text-slate-950">Kasneje</p>
+            </div>
+
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm text-slate-600">Prenos denarja</p>
+              <p className="font-bold text-yellow-700">Demo</p>
+            </div>
+          </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-5">
+            <div className="flex items-center justify-between gap-4">
+              <p className="font-semibold text-slate-950">
+                Za plačilo danes
+              </p>
+
+              <p className="text-xl font-bold text-slate-950">
+                {formatEuroPrice(offer.price)}
+              </p>
+            </div>
+
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Ta znesek je prikazan samo za demo flow. Dejanska kartična ali
+              bančna transakcija še ni vključena.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-3xl bg-blue-50 p-5">
+          <p className="text-sm font-semibold text-blue-800">
+            Kaj se zgodi po potrditvi?
+          </p>
+
+          <div className="mt-3 space-y-2 text-sm leading-6 text-blue-700">
+            <p>1. Opravilo se označi kot plačano.</p>
+            <p>2. Izvajalec lahko začne delo.</p>
+            <p>3. Po zaključku boš delo lahko potrdil in oddal oceno.</p>
           </div>
         </div>
 

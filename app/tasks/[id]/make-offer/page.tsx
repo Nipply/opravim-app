@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { formatEuroPrice } from "../../../lib/formatters";
 import { getProviderStatusLabel } from "../../../lib/statusLabels";
+import { normalizeDecimalInput } from "../../../lib/inputFormatters";
 
 type Task = {
   id: string;
@@ -104,21 +105,8 @@ export default function MakeOfferPage() {
   }, [taskId]);
 
   function handlePriceChange(value: string) {
-    const normalizedValue = value.replace(",", ".");
-
-    const cleanedValue = normalizedValue
-      .replace(/[^0-9.]/g, "")
-      .replace(/(\..*)\./g, "$1");
-
-    const [wholePart, decimalPart] = cleanedValue.split(".");
-
-    if (decimalPart !== undefined) {
-      setPrice(`${wholePart}.${decimalPart.slice(0, 2)}`);
-      return;
-    }
-
-    setPrice(wholePart);
-  }
+  setPrice(normalizeDecimalInput(value));
+}
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

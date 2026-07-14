@@ -11,7 +11,6 @@ type ProviderAdminActionsProps = {
 
 export function ProviderAdminActions({
   providerId,
-  userId,
 }: ProviderAdminActionsProps) {
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
@@ -21,32 +20,16 @@ export function ProviderAdminActions({
     setIsUpdating(true);
     setErrorMessage("");
 
-    const { error: providerError } = await supabase
+    const { error } = await supabase
       .from("provider_profiles")
       .update({ status })
       .eq("id", providerId);
 
-    if (providerError) {
+    if (error) {
       setErrorMessage("Statusa izvajalca ni bilo mogoče posodobiti.");
       setIsUpdating(false);
-      console.error(providerError);
+      console.error(error);
       return;
-    }
-
-    if (status === "approved" && userId) {
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({ role: "provider" })
-        .eq("id", userId);
-
-      if (profileError) {
-        setErrorMessage(
-          "Izvajalec je bil odobren, role uporabnika pa ni bilo mogoče posodobiti."
-        );
-        setIsUpdating(false);
-        console.error(profileError);
-        return;
-      }
     }
 
     router.refresh();
@@ -76,7 +59,7 @@ export function ProviderAdminActions({
           onClick={() => updateProviderStatus("rejected")}
           className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
         >
-          Zavrni
+          {isUpdating ? "Shranjujem..." : "Zavrni"}
         </button>
       </div>
     </div>

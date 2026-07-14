@@ -109,44 +109,47 @@ export default function MakeOfferPage() {
 }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (!provider || !task) {
-      setErrorMessage("Manjkajo podatki za oddajo ponudbe.");
-      return;
-    }
-
-    if (!price) {
-      setErrorMessage("Vnesi ceno ponudbe kot številko.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    setErrorMessage("");
-
-    const { error } = await supabase.from("offers").insert({
-      task_id: task.id,
-      provider_id: provider.id,
-      price,
-      message,
-      status: "pending",
-    });
-
-    if (error) {
-      if (error.code === "23505") {
-        setErrorMessage("Za to opravilo si že oddal ponudbo.");
-      } else {
-        setErrorMessage("Ponudbe ni bilo mogoče oddati.");
-        console.error(error);
-      }
-
-      setIsSubmitting(false);
-      return;
-    }
-
-    router.push(`/tasks/${task.id}`);
-    router.refresh();
+  if (!provider || !task) {
+    setErrorMessage("Manjkajo podatki za oddajo ponudbe.");
+    return;
   }
+
+  if (!price) {
+    setErrorMessage("Vnesi ceno ponudbe kot številko.");
+    return;
+  }
+
+  if (!message.trim()) {
+    setErrorMessage("Napiši sporočilo stranki.");
+    return;
+  }
+
+  setIsSubmitting(true);
+  setErrorMessage("");
+
+  const { error } = await supabase.rpc("create_offer_for_published_task", {
+    offer_task_id: task.id,
+    offer_price: price,
+    offer_message: message,
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      setErrorMessage("Za to opravilo si že oddal ponudbo.");
+    } else {
+      setErrorMessage("Ponudbe ni bilo mogoče oddati.");
+      console.error(error);
+    }
+
+    setIsSubmitting(false);
+    return;
+  }
+
+  router.push(`/tasks/${task.id}`);
+  router.refresh();
+}
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-8">

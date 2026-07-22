@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { formatEuroPrice } from "../lib/formatters";
-
+import { formatEuroPrice } from "../../lib/formatters";
+import { categories } from "../../lib/options";
 
 type Task = {
   id: string;
@@ -18,15 +18,6 @@ type Task = {
   customer_id: string | null;
   preferred_time: string | null;
 };
-
-const categories = [
-  "Košnja / vrtna opravila",
-  "Selitve / fizična pomoč",
-  "Montaža pohištva",
-  "Odvoz kosovnih stvari",
-  "Čiščenje",
-  "Ostalo",
-];
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);

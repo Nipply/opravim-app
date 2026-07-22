@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { AcceptOfferButton } from "../../../components/AcceptOfferButton";
 import { TaskStatusActionButton } from "../../../components/TaskStatusActionButton";
 import { supabase } from "../../../lib/supabase";
-import { formatEuroPrice } from "../../lib/formatters";
+import { formatEuroPrice } from "../../../lib/formatters";
 import {
   getOfferStatusLabel,
   getTaskStatusLabel,

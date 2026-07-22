@@ -4,37 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-
-const categories = [
-  "Košnja / vrtna opravila",
-  "Selitve / fizična pomoč",
-  "Montaža pohištva",
-  "Odvoz kosovnih stvari",
-  "Čiščenje",
-  "Ostalo",
-];
-
-const cityOptions = [
-  "Ljubljana",
-  "Maribor",
-  "Celje",
-  "Kranj",
-  "Koper",
-  "Novo mesto",
-  "Velenje",
-  "Nova Gorica",
-  "Murska Sobota",
-  "Ptuj",
-  "Drugo",
-];
-
-const preferredTimeOptions = [
-  "Čim prej",
-  "Ta teden",
-  "Naslednji teden",
-  "V roku 14 dni",
-  "Po dogovoru",
-];
+import { normalizeDecimalInput } from "../../app/lib/inputFormatters";
+import {
+  categories,
+  cityOptions,
+  preferredTimeOptions,
+} from "../../lib/options";
 
 export default function PostTaskPage() {
   const router = useRouter();
@@ -73,20 +48,7 @@ export default function PostTaskPage() {
   }
 
   function handleBudgetChange(value: string) {
-  const normalizedValue = value.replace(",", ".");
-
-  const cleanedValue = normalizedValue
-    .replace(/[^0-9.]/g, "")
-    .replace(/(\..*)\./g, "$1");
-
-  const [wholePart, decimalPart] = cleanedValue.split(".");
-
-  if (decimalPart !== undefined) {
-    setBudget(`${wholePart}.${decimalPart.slice(0, 2)}`);
-    return;
-  }
-
-  setBudget(wholePart);
+  setBudget(normalizeDecimalInput(value));
 }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
-import { formatDate } from "../../lib/formatters";
+import { formatDate } from "../../../lib/formatters";
 
 type ProviderPageProps = {
   params: Promise<{

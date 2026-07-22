@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { getProviderStatusLabel } from "../../lib/statusLabels";
+import {
+  categories,
+  cityOptions,
+  radiusOptions,
+} from "../../lib/options";
 
 type ProviderProfile = {
   id: string;
@@ -19,30 +24,6 @@ type ProviderProfile = {
   created_at: string;
 };
 
-const categories = [
-  "Košnja / vrtna opravila",
-  "Selitve / fizična pomoč",
-  "Montaža pohištva",
-  "Odvoz kosovnih stvari",
-  "Čiščenje",
-  "Ostalo",
-];
-
-const cityOptions = [
-  "Ljubljana",
-  "Maribor",
-  "Celje",
-  "Kranj",
-  "Koper",
-  "Novo mesto",
-  "Velenje",
-  "Nova Gorica",
-  "Murska Sobota",
-  "Ptuj",
-  "Drugo",
-];
-
-const radiusOptions = ["5", "10", "20", "30", "50"];
 
 function parseServiceArea(serviceArea: string) {
   const match = serviceArea.match(/^(.+) \+ (\d+) km okolica$/);

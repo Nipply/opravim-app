@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { PayTaskButton } from "./PayTaskButton";
 import { formatEuroPrice } from "../../../lib/formatters";
-import { getTaskStatusLabel } from "../../../lib/statusLabels";
+import { getTaskStatusLabel } from "../../../../lib/statusLabels";
 
 type Task = {
   id: string;

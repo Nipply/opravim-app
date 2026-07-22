@@ -8,7 +8,7 @@ import {
   getOfferStatusLabel,
   getProviderStatusLabel,
   getTaskStatusLabel,
-} from "../../lib/statusLabels";
+} from "../../../lib/statusLabels";
 
 type Task = {
   id: string;

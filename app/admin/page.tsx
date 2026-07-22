@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ProviderAdminActions } from "../../components/ProviderAdminActions";
 import { supabase } from "../../lib/supabase";
 import { formatEuroPrice, formatDate } from "../lib/formatters";
-import { getOfferStatusLabel, getTaskStatusLabel, getProviderStatusLabel } from "../lib/statusLabels";
+import { getOfferStatusLabel, getTaskStatusLabel, getProviderStatusLabel } from "../../lib/statusLabels";
 
 type ProviderProfile = {
   id: string;

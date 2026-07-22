@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { formatEuroPrice } from "../../../lib/formatters";
-import { getProviderStatusLabel } from "../../../lib/statusLabels";
+import { getProviderStatusLabel } from "../../../../lib/statusLabels";
 import { normalizeDecimalInput } from "../../../lib/inputFormatters";
 
 type Task = {

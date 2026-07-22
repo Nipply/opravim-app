@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { getProviderStatusLabel } from "../lib/statusLabels";
+import { getProviderStatusLabel } from "../../lib/statusLabels";
 
 type ProviderProfile = {
   id: string;

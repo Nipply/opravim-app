@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "../../../../lib/supabase";
-import { getTaskStatusLabel } from "../../../lib/statusLabels";
+import { getTaskStatusLabel } from "../../../../lib/statusLabels";
 
 type PayTaskButtonProps = {
   taskId: string;
